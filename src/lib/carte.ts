@@ -29,7 +29,8 @@ export async function carteNationale(): Promise<{ districts: ZoneCarte[]; sansDi
   const r = await getPool().query<{ district: string | null; associations: string; membres: string }>(
     `SELECT association_district AS district, COUNT(*) AS associations,
             COALESCE(SUM(association_nombre_membres), 0) AS membres
-     FROM dossiers GROUP BY association_district`
+     FROM dossiers WHERE campagne IS NULL -- adhésions seulement
+     GROUP BY association_district`
   );
   let sansDistrict = 0;
   const districts: ZoneCarte[] = [];
@@ -59,7 +60,7 @@ export async function carteDistrict(district: string): Promise<{ pcode?: string;
   }>(
     `SELECT reference, association_nom, association_commune, association_commune_pcode,
             association_fokontany, association_nombre_membres, responsables, telephone
-     FROM dossiers WHERE association_district = $1 ORDER BY association_nom`,
+     FROM dossiers WHERE association_district = $1 AND campagne IS NULL ORDER BY association_nom`,
     [district]
   );
 

@@ -72,7 +72,8 @@ export async function calculerStatistiques(district?: string): Promise<Statistiq
   const result = await getPool().query<{ district: string | null; commune: string | null; membres: number }>(
     `SELECT association_district AS district, association_commune AS commune,
             association_nombre_membres AS membres
-     FROM dossiers WHERE ($1::text IS NULL OR association_district = $1)`,
+     FROM dossiers WHERE ($1::text IS NULL OR association_district = $1)
+       AND campagne IS NULL -- adhésions seulement (inscriptions à la conférence archivées)`,
     [district ?? null]
   );
 

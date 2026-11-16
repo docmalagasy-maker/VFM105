@@ -1,7 +1,6 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { z } from "zod";
 import { TOUS_LES_DISTRICTS } from "@/lib/districts";
-import type { PieceJointe } from "@/lib/types";
 
 // Madagascar : numéros mobiles à 10 chiffres commençant par 032/033/034/037/038,
 // acceptés avec ou sans indicatif +261.
@@ -34,10 +33,7 @@ export const pieceJointeSchema = z.object({
   type: z.string().min(1),
 });
 
-/** Champ texte facultatif (lot Q) : absent ou vide devient "". */
-const texteFacultatif = (max: number) => z.string().trim().max(max).optional().transform((v) => v ?? "");
-
-/** Téléphone facultatif (lot Q), mais contrôlé s'il est rempli. */
+/** Téléphone facultatif (import de liste papier), mais contrôlé s'il est rempli. */
 export const telephoneFacultatif = z
   .string()
   .trim()
@@ -53,34 +49,34 @@ export const districtFacultatif = (message: string) =>
     .transform((v) => v ?? "")
     .refine((v) => v === "" || TOUS_LES_DISTRICTS.includes(v), message);
 
-// Lot Q : seuls le nom et le prénom (de la personne qui assistera aux Tafa sy
-// Dinika) restent obligatoires ; les autres champs sont contrôlés s'ils sont remplis.
+// Formulaire d'adhésion d'une association (rétabli tel qu'au lot I, après la
+// conférence du 14 novembre 2026) : champs obligatoires d'origine.
 export const dossierInputSchema = z.object({
   idempotencyKey: z.string().uuid(),
   association: z.object({
-    nom: texteFacultatif(300),
-    adresse: texteFacultatif(1000),
-    district: districtFacultatif("Safidio ny distrikan'ny fikambanana."),
-    commune: texteFacultatif(120),
+    nom: z.string().trim().min(1, "Tsy maintsy soratana ny anaran'ny fikambanana.").max(300),
+    adresse: z.string().trim().min(1, "Tsy maintsy soratana ny adiresin'ny fikambanana.").max(1000),
+    district: z
+      .string()
+      .refine((val) => TOUS_LES_DISTRICTS.includes(val), "Safidio ny distrikan'ny fikambanana."),
+    commune: z.string().trim().min(1, "Safidio na soraty ny kaominin'ny fikambanana.").max(120),
     communePcode: z.string().max(20).optional(),
     fokontany: z.string().trim().max(120).optional(),
     fokontanyPcode: z.string().max(20).optional(),
-    activite: texteFacultatif(200),
+    activite: z.string().trim().min(1, "Tsy maintsy soratana ny asan'ny fikambanana.").max(200),
     nombreMembres: z
       .number()
       .int("Isa feno no atao amin'ny isan'ny mpikambana.")
-      .positive("Tsy maintsy mihoatra ny aotra ny isan'ny mpikambana.")
-      .nullable()
-      .optional()
-      .transform((v) => v ?? null),
+      .positive("Tsy maintsy mihoatra ny aotra ny isan'ny mpikambana."),
   }),
   responsables: z
     .array(responsableSchema)
-    .min(1, "Soraty ny anaran'izay hanatrika ny Tafa sy Dinika.")
-    // Un seul nom : la personne qui assistera aux Tafa sy Dinika
-    .transform((r) => r.slice(0, 1)),
+    .min(1, "Tsy maintsy soratana ny tompon'andraikitra voalohany."),
   coordonnees: z.object({
-    telephone: telephoneFacultatif,
+    telephone: z.string().refine(
+      (val) => validateTelephoneMadagascar(val).valide,
+      "Toa diso ny laharana finday."
+    ),
     email: z
       .string()
       .trim()
@@ -91,11 +87,13 @@ export const dossierInputSchema = z.object({
       .array(z.object({ type: z.string(), valeur: z.string() }))
       .optional(),
   }),
-  description: texteFacultatif(5000),
-  // Pièces jointes supprimées du formulaire : tout envoi éventuel est ignoré.
-  // `.optional()` : le formulaire n'envoie plus ce champ ; sans lui, zod 4
-  // refusait le dossier (« expected nonoptional »).
-  pieces: z.unknown().optional().transform((): PieceJointe[] => []),
+  description: z
+    .string()
+    .trim()
+    .min(1, "Tsy maintsy hazavaina ny tetikasa na ny fangatahana.")
+    .max(5000),
+  // `.optional()` : sans lui, zod 4 refuse un envoi sans ce champ (« expected nonoptional »).
+  pieces: z.array(pieceJointeSchema).optional().transform((v) => v ?? []),
 });
 
 export const MAX_TAILLE_FICHIER = 10 * 1024 * 1024; // 10 Mo

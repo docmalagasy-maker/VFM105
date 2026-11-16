@@ -15,18 +15,20 @@ export async function GET(request: NextRequest) {
     return reponseAccesRefuse(err);
   }
   const type = request.nextUrl.searchParams.get("type");
+  // archive=1 : inscriptions à la conférence du 14 novembre 2026 au lieu des adhésions
+  const archive = request.nextUrl.searchParams.get("archive") === "1";
   const date = new Date().toISOString().slice(0, 10);
   let contenu: string;
 
   if (type === "personnes") {
-    const personnes = await listerPersonnes(undefined, 100000, district);
+    const personnes = await listerPersonnes(undefined, 100000, district, archive);
     contenu = csv(
       [
         "Référence", "Date de dépôt", "Statut", "Nom", "Prénom",
         "Nombre de participants", "Association", "Origine", "District",
         "Commune", "Code commune", "Fokontany",
         "Activité actuelle", "Description de l'activité", "Projet personnel", "Téléphone", "E-mail",
-        // Plus demandés depuis le lot K : renseignés seulement pour les anciens dossiers
+        // Absents des inscriptions à la conférence (lots K à R)
         "Date de naissance", "CV",
       ],
       personnes.map((p) => [
@@ -53,7 +55,7 @@ export async function GET(request: NextRequest) {
     );
   } else if (type === "dossiers") {
     // Export complet (jusqu'à 100 000 dossiers), sans la limite d'affichage de la liste.
-    const dossiers = await listerDossiers(undefined, 100000, district);
+    const dossiers = await listerDossiers(undefined, 100000, district, archive);
     contenu = csv(
       [
         "Référence", "Date de dépôt", "Statut", "Association", "Adresse", "District",
@@ -111,7 +113,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(contenu, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="vfm-${district ? district.replace(/[^\w-]+/g, "_") + "-" : ""}${type}-${date}.csv"`,
+      "Content-Disposition": `attachment; filename="vfm-${district ? district.replace(/[^\w-]+/g, "_") + "-" : ""}${archive ? "conference-" : ""}${type}-${date}.csv"`,
       "Cache-Control": "no-store",
     },
   });

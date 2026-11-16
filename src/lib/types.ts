@@ -60,6 +60,8 @@ export interface Dossier extends DossierInput {
   smsDate?: string;
   /** E-mail de confirmation au déposant : absent si aucune adresse fournie. */
   emailConfirmation?: "envoye" | "echoue";
-  /** Code secret porté par le QR code d'inscription (Tafa & Dinika). */
+  /** Code secret de la page de remerciement (et du QR code de la conférence). */
   qrJeton: string;
+  /** Archive : "conference-2026-11-14" pour les inscriptions à la conférence, absent pour une adhésion. */
+  campagne?: string;
 }

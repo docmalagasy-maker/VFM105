@@ -3,6 +3,12 @@ import { getPool, isDatabaseConfigured } from "@/lib/db";
 import { calculerEtat, LIMITE_INSCRITS, MESSAGE_COMPLET, type EtatInscriptions } from "@/lib/inscriptions-regles";
 import { verifierSchema } from "@/lib/schema";
 
+/**
+ * Inscriptions à la conférence du 14 novembre 2026, archivées après le retour
+ * aux formulaires d'adhésion : seules elles comptent dans la limite de 200.
+ */
+export const CAMPAGNE_CONFERENCE = "conference-2026-11-14";
+
 /** Clé du verrou Postgres qui sérialise les nouvelles inscriptions (évite de dépasser la limite). */
 const VERROU_INSCRIPTIONS = 105200;
 
@@ -18,8 +24,8 @@ export class InscriptionsCompletes extends Error {
  * libèrent leurs places, les dossiers supprimés aussi.
  */
 const SQL_COMPTE = `SELECT
-  (SELECT coalesce(sum(nombre_participants), 0) FROM dossiers WHERE statut <> 'refuse')
-  + (SELECT coalesce(sum(nombre_participants), 0) FROM dossiers_personnes WHERE statut <> 'refuse') AS total`;
+  (SELECT coalesce(sum(nombre_participants), 0) FROM dossiers WHERE statut <> 'refuse' AND campagne = '${CAMPAGNE_CONFERENCE}')
+  + (SELECT coalesce(sum(nombre_participants), 0) FROM dossiers_personnes WHERE statut <> 'refuse' AND campagne = '${CAMPAGNE_CONFERENCE}') AS total`;
 
 /** Nombre de participants déjà comptés (même calcul que l'état des inscriptions), dans une transaction. */
 export async function compterParticipants(client: PoolClient): Promise<number> {

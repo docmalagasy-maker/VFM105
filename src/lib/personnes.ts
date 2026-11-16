@@ -1,8 +1,7 @@
 import { getPool } from "@/lib/db";
 import {
-  avecPlaceDisponible,
+  CAMPAGNE_CONFERENCE,
   compterParticipants,
-  etatInscriptions,
   InscriptionsCompletes,
   sousVerrouInscriptions,
 } from "@/lib/inscriptions";
@@ -31,8 +30,8 @@ function ligneVersPersonne(row: Record<string, unknown>): DossierPersonne {
           ? naissance.slice(0, 10)
           : `${naissance.getFullYear()}-${String(naissance.getMonth() + 1).padStart(2, "0")}-${String(naissance.getDate()).padStart(2, "0")}`,
     district: row.district as string,
-    // Les dossiers antérieurs au lot K n'ont ni commune ni fokontany.
-    commune: (row.commune as string) ?? "",
+    // Seules les inscriptions à la conférence (lot K) ont une commune et un fokontany.
+    commune: (row.commune as string) || undefined,
     communePcode: (row.commune_pcode as string) ?? undefined,
     fokontany: (row.fokontany as string) ?? undefined,
     fokontanyPcode: (row.fokontany_pcode as string) ?? undefined,
@@ -47,6 +46,7 @@ function ligneVersPersonne(row: Record<string, unknown>): DossierPersonne {
     nombreParticipants: Number(row.nombre_participants ?? 1),
     association: (row.association as string) ?? undefined,
     source: (row.source as string) ?? undefined,
+    campagne: (row.campagne as string) ?? undefined,
   };
 }
 
@@ -89,10 +89,10 @@ export async function importerPersonnes(
         `INSERT INTO dossiers_personnes (
            reference, idempotency_key, date_depot, nom, prenom, district, commune,
            activite, description_activite, projet, telephone,
-           nombre_participants, association, source
-         ) VALUES ($1,$2,$3,$4,$5,'','','','','',$6,$7,$8,$9)
+           nombre_participants, association, source, campagne
+         ) VALUES ($1,$2,$3,$4,$5,'','','','','',$6,$7,$8,$9,$10)
          RETURNING *`,
-        [reference, l.idempotencyKey, maintenant.toISOString(), l.nom, l.prenom, telephone, l.nombreParticipants, l.association ?? null, donnees.source]
+        [reference, l.idempotencyKey, maintenant.toISOString(), l.nom, l.prenom, telephone, l.nombreParticipants, l.association ?? null, donnees.source, CAMPAGNE_CONFERENCE]
       );
       crees.push(ligneVersPersonne(r.rows[0]));
     }
@@ -120,18 +120,13 @@ export async function creerPersonne(input: PersonneInput): Promise<{ dossier: Do
   const existant = await relire();
   if (existant) return { dossier: existant, creeMaintenant: false };
 
-  // Refus avant de consommer un numéro de référence quand c'est déjà complet
-  if ((await etatInscriptions())?.complet) throw new InscriptionsCompletes();
-
   const maintenant = new Date();
   const reference = await genererProchaineReferencePersonne(maintenant.getFullYear());
-  // Refusé (InscriptionsCompletes) si les 200 places sont déjà prises
-  const r = await avecPlaceDisponible((client) => client.query(
+  const r = await pool.query(
     `INSERT INTO dossiers_personnes (
-       reference, idempotency_key, date_depot, nom, prenom, district,
-       commune, commune_pcode, fokontany, fokontany_pcode,
-       activite, description_activite, projet, telephone, email
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       reference, idempotency_key, date_depot, nom, prenom, date_naissance, district,
+       activite, description_activite, projet, telephone, email, cv
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
      ON CONFLICT (idempotency_key) DO NOTHING
      RETURNING *`,
     [
@@ -140,18 +135,16 @@ export async function creerPersonne(input: PersonneInput): Promise<{ dossier: Do
       maintenant.toISOString(),
       input.nom,
       input.prenom,
+      input.dateNaissance,
       input.district,
-      input.commune,
-      input.communePcode || null,
-      input.fokontany || null,
-      input.fokontanyPcode || null,
       input.activite,
       input.descriptionActivite,
       input.projet,
       input.telephone,
       input.email || null,
+      input.cv ? JSON.stringify(input.cv) : null,
     ]
-  ));
+  );
   if (r.rows.length === 0) return { dossier: (await relire())!, creeMaintenant: false };
   return { dossier: ligneVersPersonne(r.rows[0]), creeMaintenant: true };
 }
@@ -169,20 +162,29 @@ export async function obtenirPersonneParQrJeton(jeton: string): Promise<DossierP
   return r.rows[0] ? ligneVersPersonne(r.rows[0]) : null;
 }
 
-/** Du plus récent au plus ancien ; `district` limite à ce district (administrateur de district). */
-export async function listerPersonnes(recherche?: string, limite = 200, district?: string): Promise<DossierPersonne[]> {
+/**
+ * Du plus récent au plus ancien ; `district` limite à ce district (administrateur
+ * de district). `archive` : inscriptions à la conférence au lieu des adhésions.
+ */
+export async function listerPersonnes(
+  recherche?: string,
+  limite = 200,
+  district?: string,
+  archive = false
+): Promise<DossierPersonne[]> {
   await verifierSchema();
   const motif = recherche?.trim() ? `%${recherche.trim()}%` : null;
   const r = await getPool().query(
     `SELECT * FROM dossiers_personnes
       WHERE ($2::text IS NULL OR district = $2)
+        AND (campagne IS NOT DISTINCT FROM $4::text)
         AND ($3::text IS NULL
           OR reference ILIKE $3 OR nom ILIKE $3 OR prenom ILIKE $3
           OR district ILIKE $3 OR commune ILIKE $3 OR fokontany ILIKE $3
           OR activite ILIKE $3 OR telephone ILIKE $3 OR association ILIKE $3)
       ORDER BY date_depot DESC
       LIMIT $1`,
-    [limite, district ?? null, motif]
+    [limite, district ?? null, motif, archive ? CAMPAGNE_CONFERENCE : null]
   );
   return r.rows.map(ligneVersPersonne);
 }

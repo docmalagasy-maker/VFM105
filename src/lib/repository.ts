@@ -1,5 +1,5 @@
 import { getPool } from "@/lib/db";
-import { avecPlaceDisponible, etatInscriptions, InscriptionsCompletes } from "@/lib/inscriptions";
+import { CAMPAGNE_CONFERENCE } from "@/lib/inscriptions";
 import { verifierSchema } from "@/lib/schema";
 import { genererProchaineReference } from "@/lib/reference";
 import { statutSmsInitial } from "@/lib/sms";
@@ -35,6 +35,7 @@ function ligneVersDossier(row: Record<string, unknown>): Dossier {
     description: row.description as string,
     pieces: row.pieces as Dossier["pieces"],
     qrJeton: row.qr_jeton as string,
+    campagne: (row.campagne as string) ?? undefined,
   };
 }
 
@@ -58,14 +59,10 @@ export async function creerDossier(input: DossierInput): Promise<{
     return { dossier: ligneVersDossier(existant.rows[0]), creeMaintenant: false };
   }
 
-  // Refus avant de consommer un numéro de référence quand c'est déjà complet
-  if ((await etatInscriptions())?.complet) throw new InscriptionsCompletes();
-
   const maintenant = new Date();
   const reference = await genererProchaineReference(maintenant.getFullYear());
 
-  // Refusé (InscriptionsCompletes) si les 200 places sont déjà prises
-  const result = await avecPlaceDisponible((client) => client.query(
+  const result = await pool.query(
     `INSERT INTO dossiers (
        reference, idempotency_key, date_depot, statut, statut_sms,
        association_nom, association_adresse, association_district, association_commune,
@@ -96,7 +93,7 @@ export async function creerDossier(input: DossierInput): Promise<{
       JSON.stringify(input.pieces),
       statutSmsInitial(),
     ]
-  ));
+  );
 
   // Course concurrente sur la même idempotencyKey : quelqu'un d'autre a gagné entre-temps.
   if (result.rows.length === 0) {
@@ -137,12 +134,14 @@ export async function obtenirDossierParQrJeton(jeton: string): Promise<Dossier |
 
 /**
  * Liste des dossiers, du plus récent au plus ancien. `district` limite aux
- * dossiers de ce district (administrateur de district).
+ * dossiers de ce district (administrateur de district). `archive` : inscriptions
+ * à la conférence du 14 novembre 2026 au lieu des adhésions.
  */
 export async function listerDossiers(
   recherche?: string,
   limite = 200,
-  district?: string
+  district?: string,
+  archive = false
 ): Promise<Dossier[]> {
   const pool = getPool();
   await verifierSchema();
@@ -150,6 +149,7 @@ export async function listerDossiers(
   const result = await pool.query(
     `SELECT * FROM dossiers
      WHERE ($2::text IS NULL OR association_district = $2)
+       AND (campagne IS NOT DISTINCT FROM $4::text)
        AND ($3::text IS NULL
          OR reference ILIKE $3
          OR association_nom ILIKE $3
@@ -160,7 +160,7 @@ export async function listerDossiers(
          OR responsables::text ILIKE $3)
      ORDER BY date_depot DESC
      LIMIT $1`,
-    [limite, district ?? null, motif]
+    [limite, district ?? null, motif, archive ? CAMPAGNE_CONFERENCE : null]
   );
   return result.rows.map(ligneVersDossier);
 }

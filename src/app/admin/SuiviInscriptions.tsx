@@ -3,7 +3,7 @@
 import { SEUIL_DECOMPTE, type EtatInscriptions } from "@/lib/inscriptions-regles";
 import { useEtatInscriptions } from "@/lib/useEtatInscriptions";
 
-/** Remplissage des Tafa & Dinika, visible en permanence en haut de l'administration (relu toutes les 30 s). */
+/** Remplissage final des Tafa & Dinika (conférence du 14 novembre 2026), dans l'onglet d'archive. */
 export default function SuiviInscriptions({ etatInitial }: { etatInitial: EtatInscriptions | null }) {
   const etat = useEtatInscriptions(etatInitial);
   if (!etat) return null;
@@ -13,7 +13,7 @@ export default function SuiviInscriptions({ etatInitial }: { etatInitial: EtatIn
   return (
     <section className="mt-6 rounded-lg border border-zinc-200 bg-white p-4" aria-label="Suivi des inscriptions">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-zinc-900">Inscriptions Tafa &amp; Dinika</h2>
+        <h2 className="text-sm font-semibold text-zinc-900">Inscriptions Tafa &amp; Dinika — conférence du 14 novembre 2026 (archive)</h2>
         {etat.complet && (
           <span className="rounded-full bg-red-600 px-3 py-0.5 text-xs font-bold uppercase tracking-wide text-white">
             Complet

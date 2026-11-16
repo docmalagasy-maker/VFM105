@@ -10,7 +10,8 @@ export type Vue =
   | "carte"
   | "galerie"
   | "sondages"
-  | "programme"
+  | "telechargements"
+  | "conference"
   | "admins";
 
 /** Rubriques de l'administration, dans un ordre fixe. */
@@ -22,7 +23,9 @@ export const ONGLETS: { vue: Vue; libelle: string; superSeulement?: boolean }[] 
   { vue: "carte", libelle: "Carte" },
   { vue: "galerie", libelle: "Galerie photos" },
   { vue: "sondages", libelle: "Sondages" },
-  { vue: "programme", libelle: "Demandes de programme", superSeulement: true },
+  { vue: "telechargements", libelle: "Téléchargements", superSeulement: true },
+  // Archive des inscriptions à la conférence (et des demandes de programme)
+  { vue: "conference", libelle: "Conférence 14 novembre" },
   { vue: "admins", libelle: "Administrateurs", superSeulement: true },
 ];
 
@@ -83,7 +86,7 @@ export default function EnteteAdmin({
             );
           }
           const href =
-            (o.vue === "liste" || o.vue === "fiches" || o.vue === "personnes") && q
+            (o.vue === "liste" || o.vue === "fiches" || o.vue === "personnes" || o.vue === "conference") && q
               ? `/admin?vue=${o.vue}&q=${encodeURIComponent(q)}`
               : `/admin?vue=${o.vue}`;
           return (

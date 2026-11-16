@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { validateTelephoneMadagascar } from "@/lib/validation";
-import type { AutreCoordonnee, Responsable } from "@/lib/types";
+import type { AutreCoordonnee, PieceJointe, Responsable } from "@/lib/types";
 import PublicShell from "@/components/PublicShell";
 import { DISTRICTS_PAR_REGION } from "@/lib/districts";
 import ChoixLocalite, { LOCALITE_VIDE, type Localite } from "@/components/ChoixLocalite";
@@ -12,9 +12,11 @@ import {
   IconGear,
   IconPhone,
   IconDoc,
+  IconPaperclip,
   IconSend,
   IconLock,
   IconMail,
+  IconUpload,
 } from "@/components/icons";
 
 const AUTRE = "Hafa";
@@ -28,8 +30,6 @@ const ACTIVITES = [
   "Asa sosialy",
   "Fampandrosoana ifotony",
   "Fiofanana",
-  "Fanabeazana",
-  "Fialamboly",
   AUTRE,
 ];
 
@@ -46,6 +46,7 @@ interface FormState {
   email: string;
   autresCoordonnees: AutreCoordonnee[];
   description: string;
+  pieces: PieceJointe[];
 }
 
 const ETAT_INITIAL: FormState = {
@@ -61,6 +62,7 @@ const ETAT_INITIAL: FormState = {
   email: "",
   autresCoordonnees: [],
   description: "",
+  pieces: [],
 };
 
 const CLE_LOCALSTORAGE = "vfm105-brouillon";
@@ -70,13 +72,8 @@ function chargerBrouillon(): FormState {
   try {
     const brut = window.localStorage.getItem(CLE_LOCALSTORAGE);
     if (!brut) return ETAT_INITIAL;
-    // Les anciens brouillons peuvent encore contenir des pièces jointes : ignorées.
-    const { pieces: _pieces, ...enregistre } = JSON.parse(brut);
-    void _pieces;
-    const brouillon: FormState = { ...ETAT_INITIAL, ...enregistre };
+    const brouillon: FormState = { ...ETAT_INITIAL, ...JSON.parse(brut) };
     if (!ACTIVITES.includes(brouillon.activite)) brouillon.activite = ETAT_INITIAL.activite;
-    // Un seul nom désormais (la personne qui assistera aux Tafa sy Dinika)
-    brouillon.responsables = [brouillon.responsables?.[0] ?? { nom: "", prenom: "" }];
     return brouillon;
   } catch {
     return ETAT_INITIAL;
@@ -100,8 +97,20 @@ export default function DepotWizard() {
     window.localStorage.setItem(CLE_LOCALSTORAGE, JSON.stringify(form));
   }, [form]);
 
-  function majResponsable(champ: keyof Responsable, valeur: string) {
-    setForm((f) => ({ ...f, responsables: [{ ...f.responsables[0], [champ]: valeur }] }));
+  function majResponsable(index: number, champ: keyof Responsable, valeur: string) {
+    setForm((f) => {
+      const responsables = [...f.responsables];
+      responsables[index] = { ...responsables[index], [champ]: valeur };
+      return { ...f, responsables };
+    });
+  }
+
+  function ajouterResponsable() {
+    setForm((f) => ({ ...f, responsables: [...f.responsables, { nom: "", prenom: "" }] }));
+  }
+
+  function retirerResponsable(index: number) {
+    setForm((f) => ({ ...f, responsables: f.responsables.filter((_, i) => i !== index) }));
   }
 
   function ajouterAutreCoordonnee() {
@@ -126,26 +135,53 @@ export default function DepotWizard() {
     }));
   }
 
+  async function ajouterFichiers(fichiers: FileList | null) {
+    if (!fichiers) return;
+    for (const fichier of Array.from(fichiers)) {
+      const donnees = new FormData();
+      donnees.append("fichier", fichier);
+      try {
+        const reponse = await fetch("/api/upload", { method: "POST", body: donnees });
+        const json = await reponse.json();
+        if (!reponse.ok) {
+          setErreurs((e) => [...e, json.erreur ?? `Tsy tafiditra ny rakitra ${fichier.name}.`]);
+          continue;
+        }
+        setForm((f) => ({ ...f, pieces: [...f.pieces, json.piece] }));
+      } catch {
+        setErreurs((e) => [...e, `Tsy tafiditra ny rakitra ${fichier.name}.`]);
+      }
+    }
+  }
+
+  function retirerPiece(index: number) {
+    setForm((f) => ({ ...f, pieces: f.pieces.filter((_, i) => i !== index) }));
+  }
+
   function valider(): boolean {
-    // Lot Q : seuls le nom et le prénom sont obligatoires ; les autres champs
-    // ne sont contrôlés que s'ils sont remplis.
     const problemes: string[] = [];
+    if (!form.nomAssociation.trim()) problemes.push("Soraty ny anaran'ny fikambanana.");
+    if (!form.adresseAssociation.trim()) problemes.push("Soraty ny adiresin'ny fikambanana.");
+    if (!form.district) problemes.push("Safidio ny distrikan'ny fikambanana.");
+    else if (!form.localite.commune.trim()) problemes.push("Safidio na soraty ny kaominin'ny fikambanana.");
     const principal = form.responsables[0];
     if (!principal?.nom.trim() || !principal?.prenom.trim()) {
-      problemes.push("Soraty ny anarana sy ny fanampin'anaran'izay hanatrika ny Tafa sy Dinika.");
+      problemes.push("Soraty ny anarana sy ny fanampin'anaran'ny tompon'andraikitra voalohany.");
     }
     const membres = Number(form.nombreMembres);
-    if (form.nombreMembres.trim() && (!Number.isInteger(membres) || membres <= 0)) {
+    if (!form.nombreMembres || !Number.isInteger(membres) || membres <= 0) {
       problemes.push("Isa feno mihoatra ny aotra no atao amin'ny isan'ny mpikambana.");
     }
-    if (form.telephone.trim() && !validateTelephoneMadagascar(form.telephone).valide) {
+    if (!validateTelephoneMadagascar(form.telephone).valide) {
       problemes.push("Toa diso ny laharana finday.");
     }
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
       problemes.push("Toa diso ny adiresy mailaka.");
     }
+    if (!form.description.trim()) {
+      problemes.push("Hazavao ny tetikasanao, ny filanao na ny fangatahanao.");
+    }
     setErreurs(problemes);
-    if (problemes.length) window.scrollTo({ top: 0, behavior: "smooth" });
     return problemes.length === 0;
   }
 
@@ -178,15 +214,16 @@ export default function DepotWizard() {
             fokontany: form.localite.fokontany.trim() || undefined,
             fokontanyPcode: form.localite.fokontanyPcode || undefined,
             activite,
-            nombreMembres: form.nombreMembres.trim() ? Number(form.nombreMembres) : null,
+            nombreMembres: Number(form.nombreMembres),
           },
-          responsables: form.responsables.slice(0, 1).map((r) => ({ nom: r.nom.trim(), prenom: r.prenom.trim() })),
+          responsables: form.responsables.filter((r) => r.nom.trim() || r.prenom.trim()),
           coordonnees: {
             telephone: form.telephone.trim(),
             email: form.email.trim() || undefined,
             autres: form.autresCoordonnees.filter((a) => a.valeur.trim()),
           },
           description: form.description.trim(),
+          pieces: form.pieces,
         }),
       });
 
@@ -198,7 +235,7 @@ export default function DepotWizard() {
       }
 
       window.localStorage.removeItem(CLE_LOCALSTORAGE);
-      // Le code secret dans l'adresse permet d'afficher la carte QR au seul déposant.
+      // Le code secret dans l'adresse réserve le nom et l'e-mail au seul déposant.
       router.push(`/confirmation/${json.dossier.reference}?c=${encodeURIComponent(json.dossier.qrJeton)}`);
     } catch {
       setErreurEnvoi("Tsy lasa ny antontan-taratasinao. Andramo indray azafady.");
@@ -218,18 +255,24 @@ export default function DepotWizard() {
         </p>
 
         <dl className="mt-6 divide-y divide-vfm-beige-bord rounded-2xl border border-vfm-beige-bord bg-vfm-beige-clair">
-          {/* Lot Q : les champs facultatifs laissés vides ne sont pas affichés */}
-          {form.nomAssociation.trim() && <Ligne label="Fikambanana">{form.nomAssociation}</Ligne>}
-          {form.adresseAssociation.trim() && <Ligne label="Adiresy">{form.adresseAssociation}</Ligne>}
-          {form.district && <Ligne label="Distrika">{form.district}</Ligne>}
-          {form.localite.commune.trim() && <Ligne label="Kaominina">{form.localite.commune}</Ligne>}
+          <Ligne label="Fikambanana">{form.nomAssociation}</Ligne>
+          <Ligne label="Adiresy">{form.adresseAssociation}</Ligne>
+          <Ligne label="Distrika">{form.district}</Ligne>
+          <Ligne label="Kaominina">{form.localite.commune}</Ligne>
           {form.localite.fokontany && <Ligne label="Fokontany">{form.localite.fokontany}</Ligne>}
-          <Ligne label="Anaran'izay hanatrika ny Tafa sy Dinika">
+          <Ligne label="Tompon'andraikitra voalohany">
             {form.responsables[0]?.prenom} {form.responsables[0]?.nom}
           </Ligne>
-          {activite.trim() && <Ligne label="Asa">{activite}</Ligne>}
-          {form.nombreMembres.trim() && <Ligne label="Isan'ny mpikambana">{form.nombreMembres}</Ligne>}
-          {form.telephone.trim() && <Ligne label="Finday">{form.telephone}</Ligne>}
+          {form.responsables.slice(1).map((r, i) =>
+            r.nom || r.prenom ? (
+              <Ligne key={i} label={`Tompon'andraikitra faha-${i + 2}`}>
+                {r.prenom} {r.nom}
+              </Ligne>
+            ) : null
+          )}
+          <Ligne label="Asa">{activite}</Ligne>
+          <Ligne label="Isan'ny mpikambana">{form.nombreMembres}</Ligne>
+          <Ligne label="Finday">{form.telephone}</Ligne>
           {form.email && <Ligne label="Mailaka">{form.email}</Ligne>}
           {form.autresCoordonnees.filter((a) => a.valeur).length > 0 && (
             <Ligne label="Fifandraisana hafa">
@@ -239,11 +282,20 @@ export default function DepotWizard() {
                 .join(" · ")}
             </Ligne>
           )}
-          {form.description.trim() && (
-            <Ligne label="Ny hevitrao">
-              <span className="whitespace-pre-wrap">{form.description}</span>
-            </Ligne>
-          )}
+          <Ligne label="Ny tetikasa">
+            <span className="whitespace-pre-wrap">{form.description}</span>
+          </Ligne>
+          <Ligne label="Antontan-taratasy miaraka">
+            {form.pieces.length === 0 ? (
+              "Tsy misy"
+            ) : (
+              <ul className="list-inside list-disc">
+                {form.pieces.map((p, i) => (
+                  <li key={i}>{p.nom}</li>
+                ))}
+              </ul>
+            )}
+          </Ligne>
         </dl>
 
         {erreurEnvoi && (
@@ -257,7 +309,7 @@ export default function DepotWizard() {
             disabled={envoiEnCours}
             className="flex-1 rounded-2xl border border-vfm-beige-bord px-4 py-3.5 text-sm font-medium text-zinc-700 hover:bg-vfm-beige-clair disabled:opacity-50"
           >
-            Hovaiko ny mombamomba ahy
+            Hanova ny mombamomba
           </button>
           <button
             type="button"
@@ -266,7 +318,7 @@ export default function DepotWizard() {
             className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-vfm-vert px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-vfm-vert/25 hover:bg-vfm-vert-dark disabled:opacity-50"
           >
             <IconSend className="h-4 w-4" />
-            {envoiEnCours ? "Eo am-pandefasana..." : "Tsindrio eto raha hanohy"}
+            {envoiEnCours ? "Eo am-pandefasana..." : "Handefa farany ny antontan-taratasiko"}
           </button>
         </div>
       </PublicShell>
@@ -277,11 +329,11 @@ export default function DepotWizard() {
     <PublicShell cardClassName="max-w-5xl">
       <div className="flex flex-col items-center gap-3 text-center">
         <span className="rounded-full bg-vfm-vert/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-vfm-vert-dark">
-          Fisoratana anarana
+          Fametrahana Dosie
         </span>
         <h1 className="text-2xl font-bold text-vfm-marine sm:text-3xl">VFM 105</h1>
         <p className="max-w-xl text-sm text-zinc-600 sm:text-base">
-          Fenoina tsara ho mariky ny fisoratana anarana ho an&apos;ny fikambanana misy anao.
+          Apetraho ny Dosie-nao eo amin&apos;ny VFM ny antontan-taratasin&apos;ny fikambananao.
           Tsy maintsy fenoina ireo saha misy marika <span className="text-vfm-rouge">*</span>.
         </p>
       </div>
@@ -308,10 +360,10 @@ export default function DepotWizard() {
             <Section
               numero={1}
               titre="Ny fikambanana"
-              sousTitre="Anarana, adiresy ary izay hanatrika ny Tafa sy Dinika"
+              sousTitre="Anarana, adiresy ary tompon'andraikitra"
               icon={<IconPeople className="h-5 w-5" />}
             >
-              <Champ label="Anaran'ny fikambanana">
+              <Champ label="Anaran'ny fikambanana" obligatoire>
                 <input
                   className="input"
                   placeholder="Ohatra : Tanora ho an'ny Fampandrosoana"
@@ -319,7 +371,7 @@ export default function DepotWizard() {
                   onChange={(e) => setForm((f) => ({ ...f, nomAssociation: e.target.value }))}
                 />
               </Champ>
-              <Champ label="Adiresin'ny fikambanana">
+              <Champ label="Adiresin'ny fikambanana" obligatoire>
                 <textarea
                   className="input"
                   rows={2}
@@ -328,7 +380,7 @@ export default function DepotWizard() {
                   onChange={(e) => setForm((f) => ({ ...f, adresseAssociation: e.target.value }))}
                 />
               </Champ>
-              <Champ label="Distrika">
+              <Champ label="Distrika" obligatoire>
                 <select
                   className="input"
                   value={form.district}
@@ -356,22 +408,28 @@ export default function DepotWizard() {
 
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium text-zinc-700">
-                  Anaran&apos;izay hanatrika ny Tafa sy Dinika <span className="text-vfm-rouge">*</span>
+                  Tompon&apos;andraikitra <span className="text-vfm-rouge">*</span>
                 </span>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <input
-                    className="input"
-                    placeholder="Fanampin'anarana"
-                    value={form.responsables[0]?.prenom ?? ""}
-                    onChange={(e) => majResponsable("prenom", e.target.value)}
-                  />
-                  <input
-                    className="input"
-                    placeholder="Anarana"
-                    value={form.responsables[0]?.nom ?? ""}
-                    onChange={(e) => majResponsable("nom", e.target.value)}
-                  />
-                </div>
+                {form.responsables.map((r, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+                      <input
+                        className="input"
+                        placeholder={i === 0 ? "Fanampin'anarana (voalohany)" : "Fanampin'anarana"}
+                        value={r.prenom}
+                        onChange={(e) => majResponsable(i, "prenom", e.target.value)}
+                      />
+                      <input
+                        className="input"
+                        placeholder={i === 0 ? "Anarana (voalohany)" : "Anarana"}
+                        value={r.nom}
+                        onChange={(e) => majResponsable(i, "nom", e.target.value)}
+                      />
+                    </div>
+                    {i > 0 && <BoutonRetirer onClick={() => retirerResponsable(i)} />}
+                  </div>
+                ))}
+                <BoutonAjouter onClick={ajouterResponsable}>Hanampy tompon&apos;andraikitra</BoutonAjouter>
               </div>
             </Section>
 
@@ -381,7 +439,7 @@ export default function DepotWizard() {
               sousTitre="Sehatra iasan'ny fikambanana"
               icon={<IconGear className="h-5 w-5" />}
             >
-              <Champ label="Asan'ny fikambanana">
+              <Champ label="Asan'ny fikambanana" obligatoire>
                 <select
                   className="input"
                   value={form.activite}
@@ -403,7 +461,7 @@ export default function DepotWizard() {
                 )}
               </Champ>
 
-              <Champ label="Isan'ny mpikambana">
+              <Champ label="Isan'ny mpikambana" obligatoire>
                 <input
                   className="input"
                   type="number"
@@ -424,7 +482,7 @@ export default function DepotWizard() {
               sousTitre="Raha manome mailaka ianao dia handray mailaka fanamarinana"
               icon={<IconPhone className="h-5 w-5" />}
             >
-              <Champ label="Laharana finday">
+              <Champ label="Laharana finday" obligatoire>
                 <div className="relative">
                   <IconPhone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-vfm-vert" />
                   <input
@@ -481,18 +539,66 @@ export default function DepotWizard() {
 
             <Section
               numero={4}
-              titre="Ny hevitrao"
-              sousTitre="Hazavao ny hevitrao momba ny fanabeazana ara-politika"
+              titre="Ny tetikasanao"
+              sousTitre="Hazavao ny filanao na ny fangatahanao"
               icon={<IconDoc className="h-5 w-5" />}
             >
-              <Champ label="Soraty eto ambany ny hevitrao">
+              <Champ label="Fanazavana momba ny tetikasanao, ny filanao na ny fangatahanao" obligatoire>
                 <textarea
                   className="input"
                   rows={6}
+                  placeholder="Soraty eto ny tetikasanao, ny filanao na izay fanazavana ilaina hafa..."
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 />
               </Champ>
+            </Section>
+
+            <Section
+              numero={5}
+              titre="Antontan-taratasy miaraka"
+              sousTitre="Sata, tapakila fanamarinana, sary... (tsy voatery)"
+              icon={<IconPaperclip className="h-5 w-5" />}
+            >
+              <label className="group flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-vfm-beige-bord bg-white px-4 py-7 text-center transition-colors hover:border-vfm-vert hover:bg-vfm-vert/5">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-vfm-vert/10 text-vfm-vert transition-transform group-hover:scale-110">
+                  <IconUpload className="h-6 w-6" />
+                </span>
+                <span className="text-sm font-medium text-zinc-700">
+                  Tsindrio eto raha hisafidy rakitra iray na maromaro
+                </span>
+                <span className="text-xs text-zinc-500">
+                  10 Mo farafahabetsany isaky ny rakitra — PDF, Word, JPEG, PNG, WebP.
+                </span>
+                <input
+                  type="file"
+                  multiple
+                  onChange={(e) => ajouterFichiers(e.target.files)}
+                  className="hidden"
+                />
+              </label>
+              {form.pieces.length > 0 && (
+                <ul className="flex flex-col gap-2">
+                  {form.pieces.map((p, i) => (
+                    <li
+                      key={i}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-vfm-beige-bord bg-white px-3 py-2 text-sm"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <IconPaperclip className="h-4 w-4 shrink-0 text-vfm-vert" />
+                        <span className="truncate">{p.nom}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => retirerPiece(i)}
+                        className="shrink-0 text-xs font-medium text-zinc-500 hover:text-vfm-rouge"
+                      >
+                        Esory
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Section>
           </div>
         </div>
@@ -503,7 +609,7 @@ export default function DepotWizard() {
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-vfm-vert px-6 py-4 text-base font-semibold text-white shadow-lg shadow-vfm-vert/25 transition-all hover:-translate-y-0.5 hover:bg-vfm-vert-dark hover:shadow-xl"
           >
             <IconSend className="h-5 w-5" />
-            Tsindrio rehefa tsy misy adino na diso
+            Hamarino ny antontan-taratasiko
           </button>
 
           <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-zinc-500">
@@ -525,7 +631,7 @@ export function Section({
 }: {
   numero: number;
   titre: string;
-  sousTitre?: string;
+  sousTitre: string;
   icon: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -540,7 +646,7 @@ export function Section({
         </span>
         <div>
           <h2 className="text-base font-semibold text-vfm-marine sm:text-lg">{titre}</h2>
-          {sousTitre && <p className="text-xs text-zinc-500 sm:text-sm">{sousTitre}</p>}
+          <p className="text-xs text-zinc-500 sm:text-sm">{sousTitre}</p>
         </div>
       </header>
       <div className="flex flex-col gap-4">{children}</div>

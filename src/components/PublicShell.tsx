@@ -1,74 +1,60 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import MenuPublic from "@/components/MenuPublic";
 
+export const EMAIL_CONTACT = "contact.vfm@0550.site";
+
+/**
+ * Habillage commun des pages publiques, style « Écharpe » (DESIGN.md) :
+ * en-tête marine (logo, nom, menu), contenu sur blanc, pied de page marine
+ * avec le filet tricolore et l'adresse de contact (« Resaho izahay »).
+ */
 export default function PublicShell({
   children,
   cardClassName = "max-w-md",
   sansCarte = false,
 }: {
   children: ReactNode;
+  /** Largeur maximale du contenu des pages intérieures (classe Tailwind max-w-…). */
   cardClassName?: string;
-  /** Affiche le contenu tel quel, sans la carte blanche (ex. affiche de l'accueil). */
+  /** Contenu pleine largeur, sans marges (ex. la une de l'accueil). */
   sansCarte?: boolean;
 }) {
   return (
-    // overflow-x-clip : ce qui dépasse sur les côtés (bras de Johnny sur l'affiche) ne crée pas de défilement horizontal
-    <div className="relative isolate min-h-dvh w-full overflow-x-clip">
-      {/* Animation de fond : fixe derrière tout le contenu, muette, en boucle */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-vfm-public">
-        <video
-          className="h-full w-full object-cover"
-          src="/videos/fond-vfm-paysage.mp4"
-          poster="/videos/fond-vfm-paysage.jpg"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          disablePictureInPicture
-          tabIndex={-1}
-        />
-        {/* Voile marron transparent à 85 % (opacité 15 %) posé sur la vidéo */}
-        <div className="absolute inset-0 bg-[#6b4226]/15" />
-      </div>
+    <div className="ech">
+      <header className="ech-tete">
+        <Link className="ech-marque" href="/">
+          <span className="ech-sceau">
+            {/* Toujours sur fond blanc : le texte gris du logo est illisible sur le marine */}
+            <Image src="/images/logo-vfm-detoure.png" alt="VFM 105" width={44} height={39} priority />
+          </span>
+          <span>
+            <strong>Vovonan&apos;ny Fihavaozan&apos;i Madagasikara</strong>
+            <em>Olomboafidy sy Mpitarika</em>
+          </span>
+        </Link>
+        <MenuPublic />
+      </header>
 
-      <div className="vfm-lisere h-1.5 w-full" />
+      <main className={sansCarte ? "flex-1" : "ech-contenu"}>
+        {sansCarte ? children : <div className={`ech-page ${cardClassName}`}>{children}</div>}
+      </main>
 
-      <div className="flex min-h-dvh w-full flex-col items-center px-4 pb-12 pt-6 sm:px-6 sm:pt-8">
-        {/* Médaillon blanc : le texte gris du logo reste lisible sur le fond animé */}
-        <div className="rounded-3xl bg-white/95 px-5 py-3 shadow-[0_12px_30px_-15px_rgba(20,43,71,0.45)]">
-          <div className="relative aspect-[966/852] w-[clamp(11rem,38vw,16rem)]">
-            <Image
-              src="/images/logo-vfm-detoure.png"
-              alt="Logo VFM 105 — Vovonan'ny Fihavaozan'i Madagasikara"
-              fill
-              sizes="(max-width: 640px) 60vw, 16rem"
-              className="object-contain"
-              priority
-            />
+      <footer className="ech-pied" id="resaho-izahay">
+        <div className="ech-pied-ligne">
+          <div>
+            <strong>Vovonan&apos;ny Fihavaozan&apos;i Madagasikara</strong>
+            <p className="ech-devise">Olomboafidy sy Mpitarika</p>
+          </div>
+          <div>
+            <small>Resaho izahay</small>
+            <a className="ech-mailaka" href={`mailto:${EMAIL_CONTACT}`}>
+              {EMAIL_CONTACT}
+            </a>
           </div>
         </div>
-        <p className="mb-6 mt-3 text-center text-3xl font-extrabold uppercase tracking-wide text-white [text-shadow:0_0_2px_rgba(12,28,48,0.9),0_2px_10px_rgba(12,28,48,0.75)] sm:mb-8 sm:text-5xl">
-          Ambohidratrimo
-        </p>
-
-        {/* Menus Dossier | Birao | Sary | Radio | Manehoa hevitra | Resaho izahay, visibles sur toutes les pages publiques */}
-        <div className="mb-6 w-full">
-          <MenuPublic />
-        </div>
-
-        {sansCarte ? (
-          children
-        ) : (
-          <div
-            className={`w-full ${cardClassName} overflow-hidden rounded-3xl border border-vfm-beige-bord bg-white shadow-[0_20px_50px_-20px_rgba(20,43,71,0.25)]`}
-          >
-            <div className="vfm-lisere h-1" />
-            <div className="p-6 sm:p-10">{children}</div>
-          </div>
-        )}
-      </div>
+      </footer>
     </div>
   );
 }

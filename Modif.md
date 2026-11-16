@@ -64,6 +64,12 @@ comportement avant/après, fichiers touchés, vérifications, mise en ligne.
 | P | 3 novembre 2026 | P4 — Bras de Johnny qui dépasse du cadre de l'affiche | Mis en ligne (3 novembre 2026), mains coupées : remplacé par P5 |
 | P | 3 novembre 2026 | P5 — Vidéo Johnny5 (bras entiers), halo sur la question d'accueil | Mis en ligne (3 novembre 2026) |
 | Q | 10 novembre 2026 | Q1 — Formulaires d'inscription : seuls le nom et le prénom restent obligatoires | Mis en ligne (10 novembre 2026) |
+| R | 11 novembre 2026 | R1 — Nombre de participants par inscription, import de la liste papier | Mis en ligne (11 novembre 2026) |
+| T | 16 novembre 2026 | T1 — Accueil d'adhésion rétabli (lot I), nouveau style « Écharpe » | Prêt en local, attend le GO |
+| T | 16 novembre 2026 | T2 — Formulaires d'adhésion d'origine rétablis (association et personne) | Prêt en local, attend le GO |
+| T | 16 novembre 2026 | T3 — Inscriptions à la conférence archivées dans l'admin | Prêt en local, attend le GO |
+| T | 16 novembre 2026 | T4 — Onglet « Téléchargement » (PDF, PPT, PPTX publiés depuis l'admin) | Prêt en local, attend le GO |
+| T | 16 novembre 2026 | T5 — « Radio VFM » renommé « Podcast VFM » | Prêt en local, attend le GO |
 | S | 9 octobre 2026 | S1 — Mise à jour de sécurité (Next.js 16.3.8, sharp 0.35.5) | Mis en ligne (15 octobre 2026) |
 | S | 28 octobre 2026 | S2 — Mise à jour de sécurité (Next.js 16.4.2, zod 4.6.7, nodemailer 10.1.4) | Mis en ligne (28 octobre 2026) |
 
@@ -2193,6 +2199,149 @@ testable en local (pas de PostgreSQL) : à contrôler en ligne.
       créées, **VFM-P-2026-0023** à **VFM-P-2026-0048**, 43 participants ;
       compteur **61 / 200** (60 participants personnes + 1 association).
       Nouvel envoi d'une ligne déjà importée : rien créé, compteur 61.
+
+---
+
+## Lot T — Retour au site d'adhésion, style « Écharpe » (16 novembre 2026)
+
+Demande : `MARKDOWN/ancien.md` (modifications A à E), après la conférence du
+14 novembre 2026. Choix du responsable : retour à l'état du lot I
+(16 octobre), archive des inscriptions de la conférence, onglet nommé
+« Téléchargement » alimenté depuis l'admin, « Podcast VFM » sur le site
+seulement. Style retenu après trois séries de maquettes : « Écharpe »
+(skills d'Emil Kowalski) ; règles dans [`DESIGN.md`](DESIGN.md).
+
+### T1 — Accueil d'adhésion et style « Écharpe » (A et B)
+
+**Avant :** affiche interactive Tafa & dinika, vidéo de Johnny, fond vidéo,
+« AMBOHIDRATRIMO », compteur des 200 places, menu en boutons « balayage ».
+
+**Après :**
+- Accueil du lot I (textes inchangés : « Fametrahana Dosie », « Apetraho ny
+  Dosie-nao eo amin'ny VFM. », « Iza no ametrahana ny dosie ? »,
+  Fikambanana / Olona tsirairay), en style « Écharpe » : en-tête marine
+  (logo sur carré blanc, nom, devise), une en deux colonnes, écharpe
+  tricolore blanc / rouge / vert en biais qui découpe la photo, chiffres
+  120 Distrika et 24 Faritra, rubriques en lignes d'index, photo en
+  parallélogramme, pied de page marine avec filet tricolore et adresse de
+  contact.
+- Police unique Archivo (largeur variable). Une seule animation à
+  l'ouverture (l'écharpe se déroule, puis le texte monte) ; fondus seuls si
+  le visiteur a demandé moins de mouvement.
+- Menu, dans l'ordre : Dossier, Birao, Sary, Podcast (point rouge « LIVE »
+  pendant la diffusion), Manehoa hevitra, Téléchargement, Resaho izahay (mène
+  à l'adresse du pied de page). Page en cours grisée et inactive (lot H1).
+  Sous 1 440 px, le menu passe sous le nom et défile horizontalement.
+- Même en-tête et même pied de page sur toutes les pages publiques ; le
+  contenu des pages intérieures (formulaires, Birao, Sary, sondages,
+  Podcast) est posé sur fond blanc, sans changement de leurs composants.
+- Supprimés : affiche, vidéo de Johnny, fond vidéo, macaron des places
+  restantes, route publique `/api/programme`.
+
+**Fichiers :** `src/app/page.tsx`, `src/app/echarpe.css` (nouveau, classes
+`ech-…`), `src/app/layout.tsx` (Archivo, couleur de thème),
+`src/components/PublicShell.tsx`, `src/components/MenuPublic.tsx`,
+`src/app/globals.css`, `public/images/accueil-plein-air.jpg` et
+`accueil-rassemblement.jpg` (photos de `GALERIE/`) ; supprimés :
+`src/app/AfficheInteractive.tsx`, `PersonnageAnime.tsx`, `ChoixDepot.tsx`,
+`src/components/InscriptionsCompletes.tsx`, `src/app/api/programme/`.
+Les fichiers `public/videos/` et l'affiche ne sont plus utilisés (laissés en
+place).
+
+### T2 — Formulaires d'adhésion d'origine (C)
+
+**Avant :** formulaires de la conférence (lots K, L, Q) : un seul nom
+obligatoire, ni pièces jointes ni date de naissance, limite de 200 places.
+
+**Après :** formulaires du lot I rétablis à l'identique, titre « VFM 105 » :
+- Association : nom, adresse, district, kaominina, au moins un responsable
+  (nom et prénom), activité, nombre de membres, téléphone et description du
+  projet obligatoires ; plusieurs responsables ; pièces jointes (PDF, Word,
+  JPEG, PNG, WebP, 10 Mo) via `/api/upload` (rétablie).
+- Personne : nom, prénom, date de naissance, district, activité,
+  description, projet et téléphone obligatoires ; CV facultatif.
+- Contrôles serveur identiques (`/api/dossiers`, `/api/personnes`). Plus de
+  limite de places.
+- Gardé : le code secret dans l'adresse de la page de remerciement (le nom et
+  l'e-mail ne s'affichent qu'au déposant) ; le QR code d'entrée ne s'affiche
+  plus que pour les inscriptions archivées de la conférence.
+
+**Fichiers :** `src/components/DepotWizard.tsx`,
+`src/app/deposer/olona/FormulairePersonne.tsx`, `src/app/deposer/page.tsx`,
+`src/app/deposer/olona/page.tsx`, `src/app/api/upload/route.ts`,
+`src/lib/validation.ts`, `src/lib/personnes-modele.ts`,
+`src/lib/personnes.ts`, `src/lib/repository.ts`, `src/lib/types.ts`,
+`src/app/api/dossiers/route.ts`, `src/app/api/personnes/route.ts`,
+`src/app/confirmation/…/page.tsx`.
+
+### T3 — Archive des inscriptions à la conférence
+
+- Colonne `campagne` sur `dossiers` et `dossiers_personnes`. Au premier
+  démarrage de la nouvelle version, une seule fois (table
+  `operations_appliquees`) : les dossiers déposés depuis le 28 octobre 2026
+  (lot J) et toutes les lignes de la liste papier reçoivent
+  `conference-2026-11-14`. Rien n'est supprimé ni modifié d'autre.
+- Admin : « Liste des dossiers », « Consultation fiche par fiche »,
+  « Personnes », « Statistiques », « Carte » et exports ne montrent plus que
+  les adhésions. Nouvel onglet **« Conférence 14 novembre »** : compteur final
+  des Tafa & Dinika, associations et personnes inscrites (recherche, fiches,
+  exports CSV `archive=1`), demandes de programme (super-administrateur).
+  L'onglet « Demandes de programme » y est regroupé. Un administrateur de
+  district y voit son seul district.
+
+**Fichiers :** `src/lib/schema.ts`, `src/lib/inscriptions.ts`,
+`src/lib/statistiques.ts`, `src/lib/carte.ts`,
+`src/app/admin/page.tsx`, `EnteteAdmin.tsx`, `PersonnesVue.tsx`,
+`SuiviInscriptions.tsx`, `src/app/api/admin/export/route.ts`.
+
+### T4 — Onglet « Téléchargement » (D)
+
+- Page publique `/telechargement` : liste des documents (titre, format,
+  taille, description), téléchargement direct sous le nom d'origine
+  (`/telechargement/fichier/<n°>`).
+- Admin, onglet **« Téléchargements »** (super-administrateur) : publier
+  (titre, description facultative, fichier PDF, PPT ou PPTX, 40 Mo
+  maximum) et retirer. Contrôle de l'extension **et** du contenu du fichier
+  (signature PDF, PPT ou PPTX) ; nom stocké aléatoire. Fichiers dans le
+  volume persistant (`/app/data/uploads/documents/`), table `documents`
+  créée au démarrage. En ligne aussitôt, sans redéploiement.
+- Limite du corps des requêtes admin relevée à 41 Mo (`next.config.ts`).
+
+**Fichiers :** `src/lib/documents.ts`, `src/lib/documents-format.ts`,
+`src/app/telechargement/page.tsx`,
+`src/app/telechargement/fichier/[id]/route.ts`,
+`src/app/api/admin/documents/route.ts` et `[id]/route.ts`,
+`src/app/admin/TelechargementsAdmin.tsx`, `next.config.ts`.
+
+### T5 — « Podcast VFM » (E)
+
+Menu « Podcast », titre de page et onglet « Podcast — VFM 105 », texte
+« Henoy mivantana ny Podcast VFM 105. ». Lecteur et indicateur LIVE
+inchangés ; l'adresse reste `/radio`, `/podcast` y renvoie. Le nom de la
+station AzuraCast (radio.0550.site) n'est pas modifié.
+
+**Fichiers :** `src/app/radio/page.tsx`, `src/components/MenuPublic.tsx`,
+`next.config.ts`.
+
+### Vérifications en local (16 novembre 2026)
+
+Types et build de production OK ; lint : seule l'erreur déjà connue de
+`DepotWizard.tsx` (ligne 93, lot I). Base de test PGlite avec des dossiers
+d'octobre et de la conférence : 29 contrôles réussis — archive appliquée
+(adhésions seules dans les listes, conférence dans son onglet), association
+et personne incomplètes refusées (400) puis complètes acceptées (201,
+`VFM-2026-0004`, `VFM-P-2026-0024`), nouvelles adhésions hors archive ;
+PDF publié, faux PPTX et `.exe` refusés, envoi sans connexion refusé (401),
+téléchargement public puis retrait (404) ; `/podcast` → `/radio` ; pages
+publiques en 200. Rendu vérifié sur ordinateur (1 280 et 1 366 px) et
+téléphone (375 px), sans défilement horizontal.
+
+### Mise en ligne du lot T
+
+- [ ] GO du responsable, commit et push sur `master`.
+- [ ] Contrôle en ligne : archive appliquée (onglet « Conférence 14
+      novembre » : 61 participants), formulaires d'adhésion, publication d'un
+      premier document, `/podcast`.
 
 ---
 

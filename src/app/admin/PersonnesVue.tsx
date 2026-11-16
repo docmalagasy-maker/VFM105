@@ -20,17 +20,22 @@ export function libelleEmailPersonne(p: DossierPersonne): string {
   return p.emailConfirmation ? (LIBELLES_EMAIL[p.emailConfirmation] ?? p.emailConfirmation) : "—";
 }
 
-/** Onglet « Personnes » : dossiers des personnes physiques (références VFM-P-…). */
+/**
+ * Onglet « Personnes » : dossiers des personnes physiques (références VFM-P-…).
+ * `archive` : inscriptions à la conférence du 14 novembre 2026 (onglet Conférence).
+ */
 export default async function PersonnesVue({
   q,
   district,
   estSuper,
+  archive = false,
 }: {
   q?: string;
   district?: string;
   estSuper: boolean;
+  archive?: boolean;
 }) {
-  const personnes = await listerPersonnes(q, 200, district);
+  const personnes = await listerPersonnes(q, 200, district, archive);
 
   return (
     <div className="mt-6 flex flex-col gap-4">
@@ -42,7 +47,7 @@ export default async function PersonnesVue({
           {personnes.length === 200 && " (200 plus récents affichés)"}
         </p>
         <a
-          href="/api/admin/export?type=personnes"
+          href={`/api/admin/export?type=personnes${archive ? "&archive=1" : ""}`}
           className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
         >
           Exporter les personnes (CSV)

@@ -3,7 +3,7 @@ import { getPool } from "@/lib/db";
 let schemaVerifie: Promise<unknown> | undefined;
 
 /**
- * Applique les migrations 002 à 007 (et les colonnes ajoutées depuis) si besoin (idempotent, une fois par
+ * Applique les migrations 002 à 007 (et les colonnes, l'archive de la conférence et la table des documents ajoutées depuis) si besoin (idempotent, une fois par
  * démarrage du serveur), pour qu'un déploiement ne casse jamais le site avant
  * une migration manuelle de la base.
  */
@@ -106,7 +106,37 @@ export function verifierSchema(): Promise<unknown> {
        ALTER TABLE dossiers ADD COLUMN IF NOT EXISTS nombre_participants INTEGER NOT NULL DEFAULT 1;
        ALTER TABLE dossiers_personnes ADD COLUMN IF NOT EXISTS nombre_participants INTEGER NOT NULL DEFAULT 1;
        ALTER TABLE dossiers_personnes ADD COLUMN IF NOT EXISTS association TEXT;
-       ALTER TABLE dossiers_personnes ADD COLUMN IF NOT EXISTS source TEXT;`
+       ALTER TABLE dossiers_personnes ADD COLUMN IF NOT EXISTS source TEXT;
+       -- Retour aux formulaires d'adhésion (novembre 2026) : les inscriptions à la
+       -- conférence du 14 novembre (déposées depuis le lot J, 28 octobre 2026) sont
+       -- archivées une seule fois ; les adhésions ont une campagne vide.
+       ALTER TABLE dossiers ADD COLUMN IF NOT EXISTS campagne TEXT;
+       ALTER TABLE dossiers_personnes ADD COLUMN IF NOT EXISTS campagne TEXT;
+       CREATE TABLE IF NOT EXISTS operations_appliquees (
+         nom TEXT PRIMARY KEY,
+         appliquee_le TIMESTAMPTZ NOT NULL DEFAULT now()
+       );
+       DO $$
+       BEGIN
+         IF NOT EXISTS (SELECT 1 FROM operations_appliquees WHERE nom = 'archive_conference_2026_11_14') THEN
+           UPDATE dossiers SET campagne = 'conference-2026-11-14'
+             WHERE campagne IS NULL AND date_depot >= '2026-10-28';
+           UPDATE dossiers_personnes SET campagne = 'conference-2026-11-14'
+             WHERE campagne IS NULL AND (date_depot >= '2026-10-28' OR source IS NOT NULL);
+           INSERT INTO operations_appliquees (nom) VALUES ('archive_conference_2026_11_14');
+         END IF;
+       END $$;
+       -- Onglet « Téléchargement » : documents publics (PDF, PPT, PPTX) envoyés depuis l'admin.
+       CREATE TABLE IF NOT EXISTS documents (
+         id SERIAL PRIMARY KEY,
+         titre TEXT NOT NULL,
+         description TEXT NOT NULL DEFAULT '',
+         nom_fichier TEXT NOT NULL,
+         pathname TEXT NOT NULL,
+         type TEXT NOT NULL,
+         taille INTEGER NOT NULL,
+         cree_le TIMESTAMPTZ NOT NULL DEFAULT now()
+       );`
     )
     .catch((err) => {
       schemaVerifie = undefined;

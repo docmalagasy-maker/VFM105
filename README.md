@@ -35,14 +35,17 @@ e-mail de confirmation (si une adresse a été donnée).**
 - **SMS de confirmation : désactivé** depuis le 15 octobre 2026. Le code
   est conservé dans `src/lib/sms.ts` (passerelle Android) ; réactivation
   par la variable `SMS_ACTIF=true` dans Coolify.
+- Style « Écharpe » (règles dans [`DESIGN.md`](DESIGN.md), feuille
+  `src/app/echarpe.css`).
 - Menus visibles sur toutes les pages, toujours dans le même ordre (le
   bouton de la page en cours est grisé et inactif) : **Dossier** (accueil),
   **Birao** (`/birao`, Bureau national ; membres dans `src/data/birao.ts`),
-  **Sary** (`/galerie`, galerie de photos), **Radio** (`/radio`, lecteur du
-  direct de la Radio VFM, https://radio.0550.site ; bouton distinctif avec
-  indicateur « LIVE » quand la station diffuse), **Manehoa hevitra** (`/sondages`, sondages
-  ouverts au public), **Resaho izahay** (affiche l'adresse e-mail de
-  contact).
+  **Sary** (`/galerie`, galerie de photos), **Podcast** (`/radio`, lecteur
+  du direct du Podcast VFM, https://radio.0550.site ; indicateur « LIVE »
+  quand la station diffuse ; `/podcast` y renvoie), **Manehoa hevitra**
+  (`/sondages`, sondages ouverts au public), **Téléchargement**
+  (`/telechargement`, PDF, PPT et PPTX publiés depuis l'admin),
+  **Resaho izahay** (adresse e-mail de contact, en pied de page).
 - **Sondages** : un vote par sondage et par navigateur ; le participant
   indique son sexe et son district, sans autre donnée personnelle.
 
@@ -58,7 +61,10 @@ Onglets : **Liste des dossiers**, **Consultation fiche par fiche**,
 **Galerie photos**, **Sondages** (30 thématiques au plus ; création et
 gestion par le super-administrateur, résultats filtrables, comparaisons,
 graphiques et exports CSV ; résultats du seul district pour un
-administrateur de district), **Administrateurs** (super-administrateur). Une fiche
+administrateur de district), **Téléchargements** (documents publics,
+super-administrateur), **Conférence 14 novembre** (archive des inscriptions
+aux Tafa & Dinika et des demandes de programme), **Administrateurs**
+(super-administrateur). Une fiche
 de dossier permet de changer son statut ou de supprimer le dossier
 (super-administrateur), et indique si l'e-mail de confirmation est parti.
 

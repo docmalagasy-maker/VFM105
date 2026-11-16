@@ -41,7 +41,8 @@ export default async function ConfirmationPage({
             ? `Nalefa tany amin'ny ${dossier.coordonnees.email} ny mailaka fanamarinana misy ity laharana ity.`
             : "Tehirizo ity laharana ity."}
         </p>
-        {carte && (
+        {/* QR code d'entrée : inscriptions à la conférence (archivées) seulement */}
+        {carte && dossier.campagne && (
           <div className="mt-8 border-t border-vfm-beige-bord pt-8">
             <p className="mb-4 text-sm font-medium text-vfm-marine">
               Alaivo sy tehirizo ity QR code ity : hasehonao amin&apos;ny fidirana amin&apos;ny Tafa &amp; Dinika izy.

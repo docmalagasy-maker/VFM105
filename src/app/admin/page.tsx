@@ -19,6 +19,8 @@ import { libelleEmailConfirmation, LIBELLES_SMS, LIBELLES_STATUT } from "./libel
 import SondagesVue from "./SondagesVue";
 import StatistiquesVue from "./StatistiquesVue";
 import SuiviInscriptions from "./SuiviInscriptions";
+import TelechargementsAdmin from "./TelechargementsAdmin";
+import { listerDocuments } from "@/lib/documents";
 
 export default async function AdminPage({
   searchParams,
@@ -34,12 +36,20 @@ export default async function AdminPage({
   const { q, vue: vueDemandee, ref } = await searchParams;
   const onglets = ongletsVisibles(session);
   const vue: Vue = onglets.find((o) => o.vue === vueDemandee)?.vue ?? "liste";
-  const avecRecherche = vue === "liste" || vue === "fiches" || vue === "personnes";
+  const avecRecherche = vue === "liste" || vue === "fiches" || vue === "personnes" || vue === "conference";
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10">
       <EnteteAdmin session={session} vue={vue} q={q} />
-      <SuiviInscriptions etatInitial={await etatInscriptions().catch(() => null)} />
+
+      {vue === "conference" && (
+        <p className="mt-6 text-sm text-zinc-600">
+          Inscriptions déposées pour la conférence Tafa &amp; Dinika du 14 novembre 2026 (du 28 octobre au retour des
+          formulaires d&apos;adhésion), liste papier comprise. Elles sont conservées ici, à part des adhésions, et ne
+          comptent ni dans les statistiques ni sur la carte.
+        </p>
+      )}
+      {vue === "conference" && <SuiviInscriptions etatInitial={await etatInscriptions().catch(() => null)} />}
 
       {avecRecherche && (
         <form className="mt-4" method="get">
@@ -75,7 +85,29 @@ export default async function AdminPage({
         <GalerieAdmin photos={await listerPhotos()} auteur={estSuper ? "super" : session.id} />
       )}
       {vue === "sondages" && <SondagesVue estSuper={estSuper} district={district} />}
-      {vue === "programme" && estSuper && <DemandesProgrammeVue />}
+      {vue === "telechargements" && estSuper && <TelechargementsAdmin documents={await listerDocuments()} />}
+      {vue === "conference" && (
+        <>
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-zinc-900">Associations inscrites</h2>
+            <a
+              href="/api/admin/export?type=dossiers&archive=1"
+              className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+            >
+              Exporter les associations inscrites (CSV)
+            </a>
+          </div>
+          <ListeDossiers dossiers={await listerDossiers(q, 200, district, true)} estSuper={estSuper} smsActif={SMS_ACTIF} />
+          <h2 className="mt-8 text-lg font-semibold text-zinc-900">Personnes inscrites</h2>
+          <PersonnesVue q={q} district={district} estSuper={estSuper} archive />
+          {estSuper && (
+            <>
+              <h2 className="mt-8 text-lg font-semibold text-zinc-900">Demandes de programme</h2>
+              <DemandesProgrammeVue />
+            </>
+          )}
+        </>
+      )}
       {vue === "admins" && estSuper && <AdministrateursVue administrateurs={await listerAdministrateurs()} />}
     </div>
   );
