@@ -65,11 +65,11 @@ comportement avant/après, fichiers touchés, vérifications, mise en ligne.
 | P | 3 novembre 2026 | P5 — Vidéo Johnny5 (bras entiers), halo sur la question d'accueil | Mis en ligne (3 novembre 2026) |
 | Q | 10 novembre 2026 | Q1 — Formulaires d'inscription : seuls le nom et le prénom restent obligatoires | Mis en ligne (10 novembre 2026) |
 | R | 11 novembre 2026 | R1 — Nombre de participants par inscription, import de la liste papier | Mis en ligne (11 novembre 2026) |
-| T | 16 novembre 2026 | T1 — Accueil d'adhésion rétabli (lot I), nouveau style « Écharpe » | Prêt en local, attend le GO |
-| T | 16 novembre 2026 | T2 — Formulaires d'adhésion d'origine rétablis (association et personne) | Prêt en local, attend le GO |
-| T | 16 novembre 2026 | T3 — Inscriptions à la conférence archivées dans l'admin | Prêt en local, attend le GO |
-| T | 16 novembre 2026 | T4 — Onglet « Téléchargement » (PDF, PPT, PPTX publiés depuis l'admin) | Prêt en local, attend le GO |
-| T | 16 novembre 2026 | T5 — « Radio VFM » renommé « Podcast VFM » | Prêt en local, attend le GO |
+| T | 16 novembre 2026 | T1 — Accueil d'adhésion rétabli (lot I), nouveau style « Écharpe » | Mis en ligne (16 novembre 2026) |
+| T | 16 novembre 2026 | T2 — Formulaires d'adhésion d'origine rétablis (association et personne) | Mis en ligne (16 novembre 2026) |
+| T | 16 novembre 2026 | T3 — Inscriptions à la conférence archivées dans l'admin | Mis en ligne (16 novembre 2026) |
+| T | 16 novembre 2026 | T4 — Onglet « Téléchargement » (PDF, PPT, PPTX publiés depuis l'admin) | Mis en ligne (16 novembre 2026) |
+| T | 16 novembre 2026 | T5 — « Radio VFM » renommé « Podcast VFM » | Mis en ligne (16 novembre 2026) |
 | S | 9 octobre 2026 | S1 — Mise à jour de sécurité (Next.js 16.3.8, sharp 0.35.5) | Mis en ligne (15 octobre 2026) |
 | S | 28 octobre 2026 | S2 — Mise à jour de sécurité (Next.js 16.4.2, zod 4.6.7, nodemailer 10.1.4) | Mis en ligne (28 octobre 2026) |
 
@@ -2338,10 +2338,18 @@ téléphone (375 px), sans défilement horizontal.
 
 ### Mise en ligne du lot T
 
-- [ ] GO du responsable, commit et push sur `master`.
-- [ ] Contrôle en ligne : archive appliquée (onglet « Conférence 14
-      novembre » : 61 participants), formulaires d'adhésion, publication d'un
-      premier document, `/podcast`.
+- [x] GO (16 novembre 2026), commit `a07af1b` et push sur `master`.
+- [x] Contrôles en ligne (https://vfm105.com, nouvelle version après 163 s) :
+      `/`, `/deposer`, `/deposer/olona`, `/birao`, `/galerie`, `/radio`,
+      `/sondages`, `/telechargement` en 200 ; `/admin` redirige vers la
+      connexion (307) ; `/podcast` → `/radio` (307) ; accueil Écharpe sans
+      l'affiche ; page « Podcast VFM 105 ». Archive appliquée : compteur de
+      la conférence à **62 participants** (associations et personnes
+      archivées, liste papier comprise).
+- [ ] À faire par le super-administrateur : vérifier les onglets « Liste des
+      dossiers », « Personnes » et « Conférence 14 novembre », publier un
+      premier document dans « Téléchargements ». Aucun dossier de test n'a été
+      déposé en ligne.
 
 ---
 
