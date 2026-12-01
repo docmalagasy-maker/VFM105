@@ -2802,8 +2802,11 @@ la mise à jour).
 - version 1.2 démarrée : « Batterie : passerelle exemptée de mise en
   veille » ; carte SIM 2 (Yas) toujours choisie et disponible.
 
-**Non testé :** redémarrage complet du téléphone (relance au démarrage
-prévue et autorisée par le lancement automatique Huawei).
+- redémarrage complet du téléphone (1er décembre 2026, 13 h 44) : Android
+  a diffusé la fin du démarrage à 13 h 45 min 47 s (retard propre à
+  Huawei), la passerelle s'est relancée seule à 13 h 46 min 14 s, environ
+  2 minutes après le redémarrage, sans aucune action ; sondages repris
+  (« Aucun SMS en attente »).
 
 **À savoir :** ne pas utiliser « Arrêter la passerelle » ni « Forcer
 l'arrêt » (Android ne relance pas une application arrêtée de force) ;
