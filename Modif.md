@@ -2735,9 +2735,23 @@ par-dessus la version 1.0 si celle-ci a été compilée sur ce poste (sinon,
 désinstaller la 1.0 puis ressaisir l'adresse et le secret). Non testé sur
 un téléphone.
 
+### Mise en ligne du lot Y
+
+- [x] APK 1.1 installé par USB (adb) sur le téléphone passerelle (Huawei
+      HMA-AL00, Android 10, cartes SIM Airtel et Yas ; pas d'ancienne
+      version installée) ; l'application s'ouvre avec la section « Carte
+      SIM d'envoi ». L'APK n'est pas versionné dans git (`*.apk` ignoré),
+      il reste dans `android-sms-gateway/`.
+- [x] GO (1er décembre 2026), commit `3345621` et push sur `master` ;
+      partie site en ligne ~75 s après (`/api/sms-gateway/status` répond
+      401 sans secret) ; `/`, `/deposer`, `/sondages`, `/admin/connexion`
+      en 200 ; `/api/sms-gateway/pending` en 401 sans secret.
+
 **À faire sur le téléphone passerelle :**
-- [ ] installer `VFM-Passerelle-SMS-1.1.apk`, « Démarrer la passerelle »,
-      accepter les autorisations SMS, Téléphone et notifications ;
+- [x] installer `VFM-Passerelle-SMS-1.1.apk` ;
+- [ ] saisir l'adresse (`https://vfm105.com`) et le secret, « Démarrer la
+      passerelle », accepter les autorisations SMS, Téléphone et
+      notifications ;
 - [ ] « Choisir la carte SIM » : celle du +261 38 78 727 61 (confirmer si
       son numéro n'est pas lu) ;
 - [ ] envoyer un SMS d'essai depuis l'onglet SMS, puis retirer ou
