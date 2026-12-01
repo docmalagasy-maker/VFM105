@@ -2508,9 +2508,16 @@ défilement horizontal.
 
 ### Mise en ligne du lot V
 
-- [ ] GO, commit et push sur `master`.
-- [ ] Contrôle en ligne : onglets Historique et Visiteurs, premières
-      visites comptées.
+- [x] GO (1er décembre 2026), commit `b27dcbe` et push sur `master`.
+- [x] Contrôles en ligne (https://vfm105.com, nouvelle version après ~80 s) :
+      `/`, `/deposer`, `/birao`, `/sondages`, `/telechargement` en 200 ;
+      `/admin?vue=historique` et `/admin?vue=visiteurs` redirigent vers la
+      connexion (307) ; ouverture de l'accueil dans un navigateur : visite et
+      page vue envoyées à `/api/visites` (204), aucune erreur dans la console.
+      Cette visite de contrôle (1er décembre, vers 10 h 27) est la première
+      comptée.
+- [ ] À faire par le super-administrateur : ouvrir les onglets « Historique
+      des dossiers » et « Visiteurs » et vérifier les chiffres.
 
 ---
 
