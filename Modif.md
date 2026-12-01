@@ -2587,11 +2587,14 @@ dans la console.
 ### Mise en ligne du lot W
 
 - [x] GO (1er décembre 2026), commit `f10749f` et push sur `master`.
-- [ ] Nouvelle version pas encore servie 20 minutes après le push (ancien
-      habillage toujours affiché sur https://vfm105.com/admin/connexion ;
-      pages publiques en 200). La compilation de production passe en local.
-      À vérifier dans Coolify (*Deployments*) : déploiement absent, en
-      attente ou en échec ; au besoin **Redeploy**.
+- [x] Le push de `f10749f` n'a pas été déployé (ancienne version toujours
+      servie 20 minutes après) ; le push suivant (`e0d30f3`, documentation)
+      a déclenché le déploiement, nouvelle version en ligne ~90 s après.
+- [x] Contrôles en ligne : `/`, `/deposer`, `/birao`, `/sondages`,
+      `/telechargement`, `/admin/connexion` en 200 ; connexion au nouvel
+      habillage (dégradé bleu ciel, Montserrat), sans erreur dans la
+      console ; `/admin?vue=historique` redirige vers la connexion (307) et
+      `/api/admin/historique/diffusion` refuse l'accès sans session (401).
 - [ ] À faire par le super-administrateur après la mise en ligne : vérifier
       le nouvel habillage et exporter la liste de diffusion de la conférence.
 
