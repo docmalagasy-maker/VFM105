@@ -218,18 +218,41 @@ export async function reprendreLot(lot: string): Promise<number> {
 
 // ---------- Passerelle Android ----------
 
-export async function noterContactPasserelle(): Promise<void> {
+/**
+ * Contact du téléphone passerelle. Avec `sim`, l'application (1.1 et suivantes)
+ * signale aussi l'état de la carte SIM d'envoi : un sondage des SMS en attente
+ * vaut « SIM disponible ».
+ */
+export async function noterContactPasserelle(
+  sim?: { ok: boolean; detail?: string | null; version?: string | null }
+): Promise<void> {
   await verifierSchema();
+  if (!sim) {
+    await getPool().query(
+      `INSERT INTO sms_passerelle (id, dernier_contact) VALUES (1, now())
+       ON CONFLICT (id) DO UPDATE SET dernier_contact = excluded.dernier_contact`
+    );
+    return;
+  }
   await getPool().query(
-    `INSERT INTO sms_passerelle (id, dernier_contact) VALUES (1, now())
-     ON CONFLICT (id) DO UPDATE SET dernier_contact = excluded.dernier_contact`
+    `INSERT INTO sms_passerelle (id, dernier_contact, sim_ok, sim_detail, version) VALUES (1, now(), $1, $2, $3)
+     ON CONFLICT (id) DO UPDATE SET dernier_contact = excluded.dernier_contact, sim_ok = excluded.sim_ok,
+       sim_detail = excluded.sim_detail, version = coalesce(excluded.version, sms_passerelle.version)`,
+    [sim.ok, sim.ok ? null : (sim.detail ?? "").slice(0, 300), sim.version?.slice(0, 20) ?? null]
   );
 }
 
 export async function etatPasserelle() {
   await verifierSchema();
-  const r = await getPool().query<{ dernier_contact: Date; ecart: number }>(
-    `SELECT dernier_contact, extract(epoch FROM now() - dernier_contact)::float AS ecart FROM sms_passerelle WHERE id = 1`
+  const r = await getPool().query<{
+    dernier_contact: Date;
+    ecart: number;
+    sim_ok: boolean | null;
+    sim_detail: string | null;
+    version: string | null;
+  }>(
+    `SELECT dernier_contact, extract(epoch FROM now() - dernier_contact)::float AS ecart, sim_ok, sim_detail, version
+     FROM sms_passerelle WHERE id = 1`
   );
   const ligne = r.rows[0];
   return {
@@ -237,6 +260,10 @@ export async function etatPasserelle() {
     dernierContact: ligne ? new Date(ligne.dernier_contact).toISOString() : null,
     // Calculé avec l'horloge de la base : une horloge d'ordinateur décalée ne fausse pas l'état.
     connectee: Boolean(ligne) && ligne.ecart < 120,
+    /** Carte SIM d'envoi : true disponible, false envois suspendus, null inconnu (application 1.0). */
+    simOk: ligne?.sim_ok ?? null,
+    simDetail: ligne?.sim_detail ?? null,
+    version: ligne?.version ?? null,
   };
 }
 

@@ -188,7 +188,12 @@ export function verifierSchema(): Promise<unknown> {
        CREATE TABLE IF NOT EXISTS sms_passerelle (
          id INTEGER PRIMARY KEY,
          dernier_contact TIMESTAMPTZ NOT NULL
-       );`
+       );
+       -- État de la carte SIM d'envoi signalé par l'application (version 1.1 et suivantes) :
+       -- NULL = inconnu (ancienne version), false = envois suspendus (sim_detail : raison).
+       ALTER TABLE sms_passerelle ADD COLUMN IF NOT EXISTS sim_ok BOOLEAN;
+       ALTER TABLE sms_passerelle ADD COLUMN IF NOT EXISTS sim_detail TEXT;
+       ALTER TABLE sms_passerelle ADD COLUMN IF NOT EXISTS version TEXT;`
     )
     .catch((err) => {
       schemaVerifie = undefined;

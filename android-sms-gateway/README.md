@@ -20,7 +20,7 @@ Internet, pas besoin de tunnel ni d'adresse fixe. À la place, l'application :
 
 1. interroge le site toutes les 15 secondes (`GET /api/sms-gateway/pending`,
    authentifié par un secret partagé) pour savoir si des SMS sont en attente ;
-2. envoie chaque SMS avec `SmsManager` (la carte SIM du téléphone) ;
+2. envoie chaque SMS avec `SmsManager`, par la carte SIM du +261 38 78 727 61 uniquement ;
 3. confirme le résultat au site (`POST /api/sms-gateway/report`).
 
 Un dossier reste enregistré même si le téléphone est éteint ou hors ligne —
@@ -68,9 +68,17 @@ Les deux routes répondent `401` si le secret est absent ou incorrect, et
   passerelle était active, elle se relance seule (`BootReceiver`).
 - **Notification permanente** : requise par Android pour les services de
   fond de longue durée ; affiche l'état du dernier sondage.
-- **Un seul SIM géré** : utilise la SIM par défaut du téléphone
-  (`SmsManager.getDefault()`). Pour un téléphone double SIM, s'assurer que
-  la SIM voulue est définie par défaut pour les SMS dans les réglages Android.
+- **Téléphone double SIM (version 1.1)** : tous les SMS partent par la carte
+  SIM du **+261 38 78 727 61**, quel que soit le réglage « SIM par défaut »
+  du téléphone. Elle est choisie une fois (bouton « Choisir la carte SIM » ;
+  reconnue d'office si le téléphone lit son numéro, sinon confirmation
+  manuelle) et mémorisée. Avant chaque sondage et chaque SMS, l'application
+  vérifie qu'elle est présente, prête, au bon numéro et en service. Sinon,
+  elle **suspend les envois** (les SMS restent en attente sur le site),
+  affiche une alerte (écran et notification) et le signale au site
+  (`POST /api/sms-gateway/status`, visible dans l'onglet admin « SMS ») :
+  elle ne bascule **jamais** sur l'autre carte SIM. Reprise automatique dès
+  que la carte SIM revient.
 
 ## Sécurité
 

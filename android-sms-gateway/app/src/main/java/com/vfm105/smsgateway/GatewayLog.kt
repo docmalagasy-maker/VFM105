@@ -25,4 +25,12 @@ object GatewayState {
     fun definirActif(valeur: Boolean) {
         _actif.value = valeur
     }
+
+    /** Raison de la suspension des envois (carte SIM d'envoi indisponible), null sinon. */
+    private val _suspension = MutableStateFlow<String?>(null)
+    val suspension: StateFlow<String?> = _suspension
+
+    fun definirSuspension(raison: String?) {
+        _suspension.value = raison
+    }
 }

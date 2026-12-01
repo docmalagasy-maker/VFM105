@@ -8,5 +8,12 @@
     <string name="status_running">Passerelle active</string>
     <string name="notification_channel_name">Passerelle SMS VFM 105</string>
     <string name="notification_title">Passerelle SMS VFM 105 active</string>
+    <string name="notification_channel_alert">Alertes de la passerelle SMS</string>
+    <string name="alert_title">Envois SMS suspendus</string>
+    <string name="alert_text">Aucun SMS ne part par l\'autre carte SIM. Les SMS restent en attente sur le site et partiront dès que la carte SIM du +261 38 78 727 61 sera de nouveau disponible.</string>
+    <string name="label_sim">Carte SIM d\'envoi : +261 38 78 727 61</string>
+    <string name="button_choose_sim">Choisir la carte SIM</string>
+    <string name="sim_none">Aucune carte SIM choisie : la passerelle n\'enverra rien tant qu\'elle n\'est pas choisie.</string>
+    <string name="permission_phone_required">Autorisation « Téléphone » refusée : impossible d\'identifier la carte SIM d\'envoi.</string>
     <string name="permission_required">Autorisation SMS refusée : la passerelle ne peut pas fonctionner sans elle.</string>
 </resources>

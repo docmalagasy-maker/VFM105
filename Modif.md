@@ -2670,6 +2670,82 @@ locale à une connexion).
 
 ---
 
+## Lot Y — Application passerelle SMS 1.1 : icône et double SIM (1er décembre 2026)
+
+Demande : modifications A (icône) et B (téléphone double SIM) de
+l'application Android `android-sms-gateway/`.
+
+### Y1 — Icône (A)
+
+Icône officielle : goutte VFM (`LOCALSEND/NEXT 3/file_00000000a10881f5b90fe0687674a18a.png`),
+sur fond blanc, à toutes les densités (icônes classiques, rondes et
+adaptatives). Remplace l'ancienne icône vectorielle sur fond noir.
+
+### Y2 — Carte SIM du +261 38 78 727 61 (B)
+
+**Avant :** SMS envoyés par la carte SIM « par défaut pour les SMS » du
+téléphone ; résultat compté comme envoyé sans attendre le réseau.
+
+**Après :**
+- **identifier** : liste des cartes SIM du téléphone (emplacement,
+  opérateur, numéro quand le téléphone sait le lire) ; la carte dont le
+  numéro est +261 38 78 727 61 est reconnue d'office ;
+- **sélectionner** : bouton « Choisir la carte SIM » ; une carte d'un autre
+  numéro est refusée ; numéro illisible : confirmation explicite ;
+- **mémoriser** : identifiant d'abonnement Android de la carte, conservé ;
+  au démarrage sans carte choisie, l'application la demande ;
+- **envoyer** : chaque SMS part par cette carte, quel que soit le réglage
+  par défaut du téléphone ; résultat réel du réseau attendu (90 s) ;
+  accusés de remise de l'opérateur transmis au site (« reçu », ⚫
+  « indisponible ») ;
+- **indisponibilité** (carte absente, désactivée, pas prête, autre numéro,
+  sans réseau, mode avion, non choisie) : envois suspendus avant de prendre
+  le moindre SMS (les SMS restent en attente sur le site), alerte à l'écran
+  et en notification, signalement au site ; **jamais de bascule sur
+  l'autre carte SIM** ; reprise automatique au retour de la carte.
+
+**Site :** route `POST /api/sms-gateway/status` (secret de la passerelle) ;
+colonnes `sim_ok`, `sim_detail`, `version` de `sms_passerelle` ; l'onglet
+SMS affiche la version de l'application et, en rouge, « Envois suspendus :
+<raison> ». L'application 1.0 continue de fonctionner (état « inconnu »).
+
+**Autorisations ajoutées :** « Téléphone » (`READ_PHONE_STATE`,
+`READ_PHONE_NUMBERS`), demandées au démarrage de la passerelle.
+
+**Fichiers :** `android-sms-gateway/` (`SimExpeditrice.kt` nouveau,
+`GatewayService.kt`, `MainActivity.kt`, `Prefs.kt`, `GatewayApi.kt`,
+`GatewayLog.kt`, `AndroidManifest.xml`, `activity_main.xml`,
+`strings.xml`, icônes `mipmap-*`, version 1.1), `README.md` ;
+`src/lib/schema.ts`, `src/lib/sms-campagnes.ts`,
+`src/app/api/sms-gateway/pending/route.ts`,
+`src/app/api/sms-gateway/status/route.ts`, `src/app/admin/SmsAdmin.tsx`.
+
+**Vérifié en local (site) :** types et lint sans erreur ; signalement
+« SIM absente » : alerte rouge dans l'onglet SMS avec la raison et
+« application 1.1 » ; mauvais secret refusé (401) ; sondage suivant de
+l'application : alerte effacée.
+
+**APK :** SDK Android réinstallé dans `D:\Tools\Android\Sdk` (le lien
+`C:\Users\YOGA\AppData\Local\Android\Sdk` y pointe ; plateforme 34,
+build-tools 34.0.0, platform-tools ; licences acceptées le 1er décembre
+2026). Compilation réussie : `android-sms-gateway/VFM-Passerelle-SMS-1.1.apk`
+(6,1 Mo, `com.vfm105.smsgateway`, version 1.1, code 2), signé avec la clé
+de débogage de ce poste (SHA-256 `93:EE:87:A7…:10:52`) : il s'installe
+par-dessus la version 1.0 si celle-ci a été compilée sur ce poste (sinon,
+désinstaller la 1.0 puis ressaisir l'adresse et le secret). Non testé sur
+un téléphone.
+
+**À faire sur le téléphone passerelle :**
+- [ ] installer `VFM-Passerelle-SMS-1.1.apk`, « Démarrer la passerelle »,
+      accepter les autorisations SMS, Téléphone et notifications ;
+- [ ] « Choisir la carte SIM » : celle du +261 38 78 727 61 (confirmer si
+      son numéro n'est pas lu) ;
+- [ ] envoyer un SMS d'essai depuis l'onglet SMS, puis retirer ou
+      désactiver cette carte SIM : vérifier l'alerte sur le téléphone et
+      dans l'onglet SMS, et qu'aucun SMS ne part par l'autre carte.
+
+---
+
 ## Lot S — Maintenance et sécurité
 
 ### S1 — Mise à jour de sécurité de Next.js et sharp (9 octobre 2026)

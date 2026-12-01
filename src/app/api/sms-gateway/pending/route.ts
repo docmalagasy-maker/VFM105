@@ -20,7 +20,9 @@ export async function GET(request: NextRequest) {
   if (!egalConstant(request.headers.get("x-gateway-secret") ?? "", secret)) {
     return NextResponse.json({ erreur: "Non autorisé." }, { status: 401 });
   }
-  await noterContactPasserelle();
+  // L'application 1.1 ne sonde que si la carte SIM d'envoi est disponible (en-tête X-Gateway-Version).
+  const version = request.headers.get("x-gateway-version");
+  await noterContactPasserelle(version ? { ok: true, version } : undefined);
 
   const confirmations = SMS_ACTIF ? await listerSmsEnAttente() : [];
   const envois = await remettreSms(Math.max(0, 20 - confirmations.length));

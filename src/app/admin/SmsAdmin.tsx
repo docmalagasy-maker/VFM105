@@ -26,6 +26,9 @@ interface Passerelle {
   configuree: boolean;
   dernierContact: string | null;
   connectee: boolean;
+  simOk: boolean | null;
+  simDetail: string | null;
+  version: string | null;
 }
 
 interface DonneesSms {
@@ -512,15 +515,31 @@ function EtatPasserelle({ passerelle }: { passerelle: Passerelle }) {
     ? "Passerelle non configurée (SMS_GATEWAY_SECRET)"
     : !passerelle.dernierContact
       ? "Téléphone passerelle : aucun contact pour le moment"
-      : `Téléphone passerelle ${passerelle.connectee ? "connecté" : "hors ligne"} · dernier contact ${dateHeure.format(new Date(passerelle.dernierContact))}`;
+      : `Téléphone passerelle ${passerelle.connectee ? "connecté" : "hors ligne"} · dernier contact ${dateHeure.format(new Date(passerelle.dernierContact))}${passerelle.version ? ` · application ${passerelle.version}` : ""}`;
+  // Carte SIM d'envoi indisponible : l'application suspend les envois (sans changer de carte SIM).
+  const simEnPanne = passerelle.connectee && passerelle.simOk === false;
   return (
-    <p
-      className={`rounded-full border px-3 py-1 text-xs font-medium ${
-        passerelle.connectee ? COULEURS.ok : passerelle.configuree ? COULEURS.wait : COULEURS.fail
-      }`}
-    >
-      {texte}
-    </p>
+    <div className="flex flex-col items-end gap-1">
+      <p
+        className={`rounded-full border px-3 py-1 text-xs font-medium ${
+          simEnPanne
+            ? COULEURS.fail
+            : passerelle.connectee
+              ? COULEURS.ok
+              : passerelle.configuree
+                ? COULEURS.wait
+                : COULEURS.fail
+        }`}
+      >
+        {texte}
+      </p>
+      {simEnPanne && (
+        <p role="alert" className={`max-w-md rounded-md border px-3 py-1.5 text-xs font-semibold ${COULEURS.fail}`}>
+          🔴 Envois suspendus : {passerelle.simDetail || "carte SIM d’envoi indisponible"}. Les SMS restent en
+          attente et partiront dès que la carte SIM sera de nouveau disponible.
+        </p>
+      )}
+    </div>
   );
 }
 
