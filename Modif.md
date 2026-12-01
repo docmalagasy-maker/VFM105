@@ -2656,7 +2656,14 @@ locale à une connexion).
 ### Mise en ligne du lot X
 
 - [x] GO (1er décembre 2026), commit `22d158b` et push sur `master`.
-- [ ] Contrôles en ligne.
+- [x] Comme au lot W, pas de nouvelle version ~10 minutes après le push ;
+      le push suivant (`0a2b66c`, documentation) a été suivi d'un nouveau
+      build en ligne en ~60 s.
+- [x] Contrôles en ligne : `/`, `/deposer`, `/birao`, `/sondages`,
+      `/telechargement`, `/admin/connexion` en 200 ; `/admin?vue=sms`
+      redirige vers la connexion (307) ; `/api/admin/sms/listes/lire` et
+      la passerelle refusent l'accès sans session ni secret (401). Onglet
+      SMS non vérifiable sans connexion.
 - [ ] À faire par le super-administrateur : onglet SMS → « Importer un
       fichier » avec la liste exportée de la conférence, puis envoyer un
       SMS d'essai à une plage d'un seul numéro (le sien).
