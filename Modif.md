@@ -2353,6 +2353,83 @@ téléphone (375 px), sans défilement horizontal.
 
 ---
 
+## Lot U — Onglet « SMS » de l'administration (1er décembre 2026)
+
+Demande : reprendre à l'identique la fonctionnalité SMS du site Rado
+Milijaona (`D:\PROJETS\RADO\site-rado`, consignes `LOCALSEND/sms.md` et
+`LOCALSEND/NEW ONE/SMS modif.md` de ce projet), **sans les listes de
+diffusion**.
+
+**Avant :** pas d'onglet SMS ; la passerelle Android ne servait qu'aux SMS
+de confirmation des dossiers, désactivés depuis le 15 octobre
+(`SMS_ACTIF`).
+
+**Après :** onglet **SMS** (super-administrateur seulement) :
+
+- **Destinataire** : un numéro, ou « Personnes ayant laissé leur numéro »
+  (responsables d'association et personnes inscrites, conférence comprise,
+  dossiers refusés exclus ; chaque numéro une seule fois, numéros non
+  malgaches écartés ; numérotés de 1 à N par date de dépôt).
+- **Personnalisation** : boutons Prénom, Prénoms, Nom, Nom complet
+  (`{prenom}`, `{prenoms}`, `{nom}`, `{nom_complet}`) remplis avec la fiche
+  de chaque destinataire ; aperçu du n° 1 ; personnes sans nom signalées
+  (variable retirée) ; décompte de caractères sur le SMS le plus long ;
+  refus si un SMS dépasse 640 caractères une fois les noms insérés.
+- **Envoi progressif** : blocs de 10 à 100 SMS ou taille libre, intervalle
+  de 1 min à 1 h, plan affiché (« 5 blocs de 7 SMS (dernier bloc : 2)… ») et
+  confirmation avant l'envoi.
+- **Historique** (rafraîchi toutes les 10 s) : total, envoyés, restants ;
+  détail par bloc numéroté (« Bloc 2 · n° 8 à 14 · départ 07:51 »), contrôle
+  des doublons, statut de chaque SMS : 🟢 envoyé (ou reçu), 🟡 en attente,
+  🔴 échec, ⚫ téléphone éteint ou indisponible, ⚪ annulé ; texte envoyé
+  sous chaque destinataire quand il est personnalisé.
+- **Suspendre l'envoi**, **Reprendre l'envoi** (le prochain bloc part tout
+  de suite, les suivants gardent leur intervalle), **Annuler
+  définitivement**.
+- **État de la passerelle** : connectée / hors ligne, dernier contact.
+
+**Non repris (listes de diffusion) :** import Excel/CSV, listes
+enregistrées, sélection au cas par cas, plage de destinataires, alerte
+« déjà envoyé ou prévu ».
+
+**Passerelle Android :** `/api/sms-gateway/pending` sert les SMS de l'onglet
+(référence `sms-<id>`) en plus des confirmations de dossiers (toujours
+soumises à `SMS_ACTIF`) ; `/report` accepte aussi le compte rendu de remise
+de l'opérateur (`remise` : `recu`, `indisponible`, `non_remis`). Secret
+comparé à durée constante. L'application VFM 105 actuelle (v1.0) n'envoie
+pas ces comptes rendus : ⚫ et « reçu » n'apparaîtront qu'avec une version
+qui les transmet (comme la v1.4 de Rado Milijaona).
+
+**Base :** tables `sms_envois` et `sms_passerelle`, créées automatiquement
+(`src/lib/schema.ts`).
+
+**Fichiers :** `src/lib/sms-campagnes.ts`, `src/lib/sms-personnaliser.ts`,
+`src/lib/schema.ts`, `src/app/admin/SmsAdmin.tsx`,
+`src/app/admin/EnteteAdmin.tsx`, `src/app/admin/page.tsx`,
+`src/app/api/admin/sms/route.ts`, `src/app/api/admin/sms/lots/[lot]/route.ts`,
+`src/app/api/admin/sms/lots/[lot]/[action]/route.ts`,
+`src/app/api/sms-gateway/pending/route.ts`,
+`src/app/api/sms-gateway/report/route.ts`.
+
+**Vérifié en local (1er décembre 2026, base PGlite) :** types et lint ;
+33 fiches de test → 30 destinataires (refusé, doublon et numéro invalide
+écartés) ; 30 SMS personnalisés en 3 blocs de 10, seul le bloc 1 servi à
+la passerelle ; comptes rendus envoyé / échec / reçu / indisponible
+affichés ; suspension (20 SMS, rien servi) puis reprise (bloc 2 tout de
+suite, bloc 3 une minute après) ; numéro invalide refusé (400) ; passerelle
+sans secret (401) ; onglet sans session (401). Interface : insertion des
+variables, aperçu, taille libre (5 blocs de 7, dernier de 2), envoi,
+détail par bloc. Rendu ordinateur et téléphone (375 px) sans défilement
+horizontal.
+
+### Mise en ligne du lot U
+
+- [ ] GO, commit et push sur `master`.
+- [ ] Contrôle en ligne : onglet SMS, état de la passerelle, envoi d'un SMS
+      de test à un numéro.
+
+---
+
 ## Lot S — Maintenance et sécurité
 
 ### S1 — Mise à jour de sécurité de Next.js et sharp (9 octobre 2026)

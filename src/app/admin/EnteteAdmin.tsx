@@ -10,6 +10,7 @@ export type Vue =
   | "carte"
   | "galerie"
   | "sondages"
+  | "sms"
   | "telechargements"
   | "conference"
   | "admins";
@@ -23,6 +24,7 @@ export const ONGLETS: { vue: Vue; libelle: string; superSeulement?: boolean }[] 
   { vue: "carte", libelle: "Carte" },
   { vue: "galerie", libelle: "Galerie photos" },
   { vue: "sondages", libelle: "Sondages" },
+  { vue: "sms", libelle: "SMS", superSeulement: true },
   { vue: "telechargements", libelle: "Téléchargements", superSeulement: true },
   // Archive des inscriptions à la conférence (et des demandes de programme)
   { vue: "conference", libelle: "Conférence 14 novembre" },

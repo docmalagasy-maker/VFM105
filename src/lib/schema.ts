@@ -136,6 +136,34 @@ export function verifierSchema(): Promise<unknown> {
          type TEXT NOT NULL,
          taille INTEGER NOT NULL,
          cree_le TIMESTAMPTZ NOT NULL DEFAULT now()
+       );
+       -- Onglet admin « SMS » : envois progressifs par blocs, envoyés par la passerelle Android.
+       -- modele = message saisi (avec variables {prenom}…) ; message = texte réellement envoyé.
+       CREATE TABLE IF NOT EXISTS sms_envois (
+         id SERIAL PRIMARY KEY,
+         lot TEXT NOT NULL,
+         bloc INTEGER NOT NULL DEFAULT 1,
+         rang INTEGER NOT NULL,
+         telephone TEXT NOT NULL,
+         nom TEXT NOT NULL DEFAULT '',
+         prenom TEXT NOT NULL DEFAULT '',
+         modele TEXT NOT NULL,
+         message TEXT NOT NULL,
+         statut TEXT NOT NULL DEFAULT 'a_envoyer',
+         intervalle INTEGER NOT NULL DEFAULT 0,
+         envoi_apres TIMESTAMPTZ NOT NULL DEFAULT now(),
+         cree_le TIMESTAMPTZ NOT NULL DEFAULT now(),
+         remis_le TIMESTAMPTZ,
+         traite_le TIMESTAMPTZ,
+         remise TEXT,
+         remise_le TIMESTAMPTZ
+       );
+       CREATE INDEX IF NOT EXISTS idx_sms_envois_statut ON sms_envois (statut, id);
+       CREATE INDEX IF NOT EXISTS idx_sms_envois_lot ON sms_envois (lot, bloc, id);
+       -- Dernier sondage du téléphone passerelle (une seule ligne).
+       CREATE TABLE IF NOT EXISTS sms_passerelle (
+         id INTEGER PRIMARY KEY,
+         dernier_contact TIMESTAMPTZ NOT NULL
        );`
     )
     .catch((err) => {

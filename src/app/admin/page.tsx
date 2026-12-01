@@ -16,6 +16,7 @@ import FichesDossiers from "./FichesDossiers";
 import GalerieAdmin from "./GalerieAdmin";
 import PersonnesVue from "./PersonnesVue";
 import { libelleEmailConfirmation, LIBELLES_SMS, LIBELLES_STATUT } from "./libelles";
+import SmsAdmin from "./SmsAdmin";
 import SondagesVue from "./SondagesVue";
 import StatistiquesVue from "./StatistiquesVue";
 import SuiviInscriptions from "./SuiviInscriptions";
@@ -85,7 +86,8 @@ export default async function AdminPage({
         <GalerieAdmin photos={await listerPhotos()} auteur={estSuper ? "super" : session.id} />
       )}
       {vue === "sondages" && <SondagesVue estSuper={estSuper} district={district} />}
-      {vue === "telechargements" && estSuper && <TelechargementsAdmin documents={await listerDocuments()} />}
+      {vue === "sms" && estSuper && <SmsAdmin />}
+      {vue === "telechargements" && estSuper &&<TelechargementsAdmin documents={await listerDocuments()} />}
       {vue === "conference" && (
         <>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
