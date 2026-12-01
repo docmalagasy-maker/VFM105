@@ -2424,9 +2424,16 @@ horizontal.
 
 ### Mise en ligne du lot U
 
-- [ ] GO, commit et push sur `master`.
-- [ ] Contrôle en ligne : onglet SMS, état de la passerelle, envoi d'un SMS
-      de test à un numéro.
+- [x] GO (1er décembre 2026), commit `4c2db94` et push sur `master`.
+- [x] Contrôles en ligne (https://vfm105.com, nouvelle version après ~180 s) :
+      `/`, `/deposer`, `/sondages`, `/telechargement` en 200 ; `/admin` et
+      `/admin?vue=sms` redirigent vers la connexion (307) ; routes
+      `/api/admin/sms` refusées sans session (401) ; passerelle
+      (`/pending`, `/report`) refusée sans secret (401) : `SMS_GATEWAY_SECRET`
+      est bien configuré dans Coolify.
+- [ ] À faire par le super-administrateur : ouvrir l'onglet SMS, vérifier
+      l'état du téléphone passerelle (application démarrée), puis envoyer un
+      SMS de test à un numéro. Aucun SMS n'a été envoyé en ligne.
 
 ---
 
