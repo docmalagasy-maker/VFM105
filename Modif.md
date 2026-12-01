@@ -2600,6 +2600,61 @@ dans la console.
 
 ---
 
+## Lot X — Listes de diffusion dans l'onglet SMS (1er décembre 2026)
+
+**Demande :** pas de moyen d'importer la liste de diffusion exportée dans
+la page d'envoi de SMS. Choix validé : listes enregistrées « comme RADO ».
+
+**Avant :** destinataire « Un numéro » ou « Personnes ayant laissé leur
+numéro » seulement (lot U, sans les listes de diffusion).
+
+**Après :** reprise des listes de diffusion du site Rado Milijaona :
+- carte **Listes de diffusion** à côté de « Nouveau SMS » :
+  - **Importer un fichier** Excel (.xlsx), CSV ou texte (2 Mo au plus) :
+    colonnes des numéros, des noms et du regroupement trouvées
+    automatiquement (titres « Nom » et « Regroupement » de la liste
+    exportée reconnus) et modifiables, option « garder tous les numéros
+    d'une même personne », nom de la liste, bilan (numéros retenus,
+    regroupements, lignes sans numéro mobile ignorées) ;
+  - **Nouvelle liste** / **Modifier** : une ligne par personne
+    « numéro ; nom ; regroupement » ; **Supprimer** ;
+  - numéros mobiles malgaches seulement, chaque numéro une seule fois,
+    5 000 numéros au plus par liste, noms de liste uniques ;
+- destinataire **Une liste de diffusion** : choix de la liste, toute la
+  liste cochée par défaut, recherche par nom ou numéro, filtre par
+  regroupement, **plage de destinataires** (du n° … au n°), tout
+  sélectionner / désélectionner, cases à cocher ; numéro d'ordre fixe =
+  place dans la liste ;
+- **alerte de doublon** : destinataires qui ont déjà reçu (ou vont
+  recevoir) exactement le même message depuis cette liste, avec « Les
+  retirer de la sélection » et le premier n° pas encore servi ; rappel
+  dans la confirmation d'envoi ;
+- personnalisation `{prenom}`, `{prenoms}`, `{nom}`, `{nom_complet}` à
+  partir du nom de la liste (« NOM Prénoms » ou « Prénom Nom ») ;
+- historique : nom de la liste et numéros d'ordre envoyés (ex. n° 3 à 10).
+
+**Données :** nouvelle table `sms_listes` ; colonne `liste` ajoutée à
+`sms_envois` (créées au démarrage, aucune donnée existante modifiée).
+
+**Fichiers :** `src/lib/schema.ts`, `src/lib/sms-listes.ts`,
+`src/lib/lire-liste.ts`, `src/lib/sms-campagnes.ts`,
+`src/lib/sms-personnaliser.ts`, `src/app/api/admin/sms/route.ts`,
+`src/app/api/admin/sms/listes/**`, `src/app/admin/SmsAdmin.tsx`,
+`src/app/admin/ChoixListe.tsx`, `src/app/admin/ListesDiffusion.tsx`.
+
+**Vérifié en local (1er décembre 2026, base PGlite) :** types et lint sans
+erreur. Import du CSV exporté de la conférence : 22 numéros, colonnes Nom
+et Regroupement reconnues (2 regroupements), liste créée. Lecture d'un
+classeur Excel (cellule à deux numéros, numéro sans zéro). Saisie à la
+main : numéro invalide refusé (400), nom déjà pris refusé (409). Plage
+n° 3 à 10 : 8 sélectionnés, aperçu personnalisé « Manao ahoana Soa0 »,
+8 SMS programmés, historique « n° 3 à 10 · Liste « … » » ; même message
+ensuite : alerte « 8 destinataires … n° 3 à 10 », retrait (14 / 22,
+n° 1 à 2, 11 à 22). Aucune erreur dans la console (hors limites de la base
+locale à une connexion).
+
+---
+
 ## Lot S — Maintenance et sécurité
 
 ### S1 — Mise à jour de sécurité de Next.js et sharp (9 octobre 2026)

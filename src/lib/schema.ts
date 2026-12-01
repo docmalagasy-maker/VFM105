@@ -171,6 +171,19 @@ export function verifierSchema(): Promise<unknown> {
          total INTEGER NOT NULL DEFAULT 0,
          PRIMARY KEY (jour, type, page, cible)
        );
+       -- Listes de diffusion SMS (comme sur le site Rado Milijaona) : contacts =
+       -- [{ numero, nom, groupe }], chaque numéro une seule fois, dans l'ordre de la liste
+       -- (la place d'un contact est son numéro d'ordre lors des envois).
+       CREATE TABLE IF NOT EXISTS sms_listes (
+         id SERIAL PRIMARY KEY,
+         nom TEXT NOT NULL UNIQUE,
+         contacts JSONB NOT NULL DEFAULT '[]',
+         cree_le TIMESTAMPTZ NOT NULL DEFAULT now(),
+         modifie_le TIMESTAMPTZ NOT NULL DEFAULT now()
+       );
+       -- Nom de la liste de diffusion d'un envoi (vide pour un numéro ou les contacts des dossiers).
+       ALTER TABLE sms_envois ADD COLUMN IF NOT EXISTS liste TEXT;
+       CREATE INDEX IF NOT EXISTS idx_sms_envois_liste ON sms_envois (liste) WHERE liste IS NOT NULL;
        -- Dernier sondage du téléphone passerelle (une seule ligne).
        CREATE TABLE IF NOT EXISTS sms_passerelle (
          id INTEGER PRIMARY KEY,

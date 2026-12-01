@@ -2,9 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Destinataire, LotSms, SmsDuLot } from "@/lib/sms-campagnes";
+import type { ListeDiffusion } from "@/lib/sms-listes";
+import ChoixListe from "./ChoixListe";
+import ListesDiffusion from "./ListesDiffusion";
 import {
   contientVariables,
   decompteSms,
+  decouperNom,
   LIMITE_SMS,
   numeroLocal,
   personnaliser,
@@ -12,10 +16,10 @@ import {
 } from "@/lib/sms-personnaliser";
 
 /**
- * Onglet admin « SMS » (super-administrateur) : envoi d'un SMS à un numéro ou
- * à toutes les personnes ayant laissé leur numéro, par blocs espacés, avec
- * historique par bloc et statut de chaque SMS. Repris du site Rado Milijaona,
- * sans les listes de diffusion.
+ * Onglet admin « SMS » (super-administrateur) : envoi d'un SMS à un numéro, à
+ * une liste de diffusion (destinataires cochés) ou à toutes les personnes
+ * ayant laissé leur numéro, par blocs espacés, avec historique par bloc et
+ * statut de chaque SMS. Repris du site Rado Milijaona.
  */
 
 interface Passerelle {
@@ -28,9 +32,12 @@ interface DonneesSms {
   lots: LotSms[];
   passerelle: Passerelle;
   contacts: Destinataire[];
+  listes: ListeDiffusion[];
 }
 
-type Choix = "numero" | "contacts";
+type Choix = "numero" | "liste" | "contacts";
+type Cible = Destinataire & { rang: number };
+const cleMessage = (texte: string) => texte.trim().replace(/\s+/g, " ");
 type Genre = "ok" | "wait" | "fail" | "off" | "cancel";
 
 const nombre = new Intl.NumberFormat("fr-FR");
@@ -117,6 +124,12 @@ export default function SmsAdmin() {
   const [statut, setStatut] = useState<{ texte: string; erreur: boolean } | null>(null);
   const zoneMessage = useRef<HTMLTextAreaElement>(null);
   const curseur = useRef<number | null>(null);
+  // Liste de diffusion choisie et numéros cochés (toute la liste par défaut).
+  const [listeId, setListeId] = useState<number | null>(null);
+  const [selection, setSelection] = useState<Set<string> | null>(null);
+  // Pour chaque message, numéros de la liste qui l'ont déjà reçu (ou vont le recevoir).
+  const [servis, setServis] = useState<{ listeId: number; parMessage: Map<string, Set<string>> } | null>(null);
+  const [versionEnvois, setVersionEnvois] = useState(0);
 
   const charger = useCallback(async () => {
     try {
@@ -138,7 +151,40 @@ export default function SmsAdmin() {
   }, [charger]);
 
   const contacts = donnees?.contacts ?? [];
-  const nbDestinataires = choix === "contacts" ? contacts.length : 1;
+  const listes = donnees?.listes ?? [];
+  const liste = listes.find((l) => l.id === listeId) ?? listes[0];
+  const idListe = liste?.id;
+  const numerosListe = liste ? liste.contacts.map((c) => c.numero) : [];
+  // Sélection en cours limitée aux numéros encore présents dans la liste.
+  const coches = new Set(selection ? numerosListe.filter((n) => selection.has(n)) : numerosListe);
+  const ciblesListe: Cible[] = liste
+    ? liste.contacts.flatMap((c, i) =>
+        coches.has(c.numero) ? [{ numero: c.numero, ...decouperNom(c.nom), rang: i + 1 }] : []
+      )
+    : [];
+  const dejaServis =
+    (servis && servis.listeId === idListe && servis.parMessage.get(cleMessage(message))) || new Set<string>();
+  const nbDestinataires = choix === "contacts" ? contacts.length : choix === "liste" ? ciblesListe.length : 1;
+
+  useEffect(() => {
+    if (choix !== "liste" || !idListe) return;
+    let actif = true;
+    api<{ envois: { telephone: string; message: string }[] }>(`/api/admin/sms/listes/${idListe}/envois`)
+      .then(({ envois }) => {
+        if (!actif) return;
+        const parMessage = new Map<string, Set<string>>();
+        for (const { telephone, message: texte } of envois) {
+          const cle = cleMessage(texte);
+          if (!parMessage.has(cle)) parMessage.set(cle, new Set());
+          parMessage.get(cle)!.add(telephone);
+        }
+        setServis({ listeId: idListe, parMessage });
+      })
+      .catch(() => {});
+    return () => {
+      actif = false;
+    };
+  }, [choix, idListe, versionEnvois]);
 
   // Envoi progressif : blocs de N SMS, un bloc toutes les X minutes.
   const tailleBloc =
@@ -156,12 +202,13 @@ export default function SmsAdmin() {
 
   // Personnalisation : aperçu du premier destinataire et décompte sur le SMS le plus long.
   const personnalise = contientVariables(message);
-  const cibles = choix === "contacts" ? contacts : null;
+  const cibles: Cible[] | null =
+    choix === "contacts" ? contacts.map((c, i) => ({ ...c, rang: i + 1 })) : choix === "liste" ? ciblesListe : null;
   const plusLong =
     personnalise && cibles?.length
       ? cibles.map((c) => personnaliser(message, c)).reduce((a, b) => (b.length > a.length ? b : a))
       : message;
-  const sansNom = cibles ? cibles.map((c, i) => ({ ...c, rang: i + 1 })).filter((c) => !c.prenom && !c.nom) : [];
+  const sansNom = cibles ? cibles.filter((c) => !c.prenom && !c.nom) : [];
 
   function insererVariable(variable: string) {
     const zone = zoneMessage.current;
@@ -190,9 +237,30 @@ export default function SmsAdmin() {
       setStatut({ texte: "Aucune personne n’a laissé de numéro valide.", erreur: true });
       return;
     }
+    let avertissement = `\nDestinataires n° 1 à ${nbDestinataires}.`;
+    if (choix === "liste") {
+      if (!liste) {
+        setStatut({ texte: "Créez d’abord une liste de diffusion.", erreur: true });
+        return;
+      }
+      if (!ciblesListe.length) {
+        setStatut({ texte: "Sélectionnez au moins un destinataire.", erreur: true });
+        return;
+      }
+      Object.assign(corps, { liste: liste.id, numeros: ciblesListe.map((c) => c.numero) });
+      avertissement = `\nListe « ${liste.nom} », destinataires n° ${plages(ciblesListe.map((c) => c.rang))}.`;
+      const deuxFois = ciblesListe.filter((c) => dejaServis.has(c.numero));
+      if (deuxFois.length) {
+        avertissement += `\n\n⚠ ATTENTION : ${nombre.format(deuxFois.length)} de ces destinataires ont déjà reçu ou vont recevoir ce message (n° ${plages(deuxFois.map((c) => c.rang))}). Ils le recevront une deuxième fois.`;
+      }
+    }
     if (plan.taille) Object.assign(corps, { taille: plan.taille, intervalle: plan.intervalle });
     const n = nbDestinataires;
-    if (n > 1 && !window.confirm(`Envoyer ce SMS à ${s(n, "numéro")} ?\n${plan.texte}\nDestinataires n° 1 à ${n}.`)) return;
+    if (
+      (n > 1 || avertissement.includes("⚠")) &&
+      !window.confirm(`Envoyer ce SMS à ${s(n, "numéro")} ?\n${plan.texte}${avertissement}`)
+    )
+      return;
     setEnvoiEnCours(true);
     setStatut({ texte: "Programmation…", erreur: false });
     try {
@@ -202,6 +270,7 @@ export default function SmsAdmin() {
         erreur: false,
       });
       setMessage("");
+      setVersionEnvois((v) => v + 1);
       void charger();
     } catch (err) {
       setStatut({ texte: err instanceof Error ? err.message : "Échec de l’envoi.", erreur: true });
@@ -223,162 +292,185 @@ export default function SmsAdmin() {
       </div>
       {erreurChargement && <p className="text-sm text-red-700">{erreurChargement}</p>}
 
-      <form onSubmit={envoyer} className="grid gap-4 rounded-lg border border-zinc-200 bg-white p-5 lg:max-w-3xl">
-        <h3 className="text-base font-semibold text-zinc-900">Nouveau SMS</h3>
-        <fieldset className="grid gap-2">
-          <legend className="mb-1 text-sm font-medium text-zinc-700">Destinataire</legend>
-          <label className="flex items-center gap-2 text-sm text-zinc-700">
-            <input type="radio" name="destinataire" checked={choix === "numero"} onChange={() => setChoix("numero")} />
-            Un numéro
-          </label>
-          <label className="flex items-center gap-2 text-sm text-zinc-700">
-            <input type="radio" name="destinataire" checked={choix === "contacts"} onChange={() => setChoix("contacts")} />
-            Personnes ayant laissé leur numéro{donnees ? ` (${nombre.format(contacts.length)})` : ""}
-          </label>
-          {choix === "contacts" && (
-            <p className="text-xs text-zinc-500">
-              Responsables d’association et personnes inscrites (dossiers refusés exclus), chaque numéro une seule fois,
-              numérotés de 1 à {nombre.format(contacts.length)} par date de dépôt.
-            </p>
-          )}
-        </fieldset>
-
-        {choix === "numero" && (
-          <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700 sm:max-w-xs">
-            Numéro
-            <input
-              type="tel"
-              className="input"
-              value={numero}
-              onChange={(e) => setNumero(e.target.value)}
-              placeholder="034 12 345 67"
-              autoComplete="off"
-              required
-            />
-          </label>
-        )}
-
-        <div className="grid gap-2">
-          <label htmlFor="sms-message" className="text-sm font-medium text-zinc-700">
-            Message
-          </label>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500">
-            <span>Personnaliser avec :</span>
-            {VARIABLES.map(([variable, libelle, titre]) => (
-              <button
-                key={variable}
-                type="button"
-                title={titre}
-                onClick={() => insererVariable(variable)}
-                className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-              >
-                {libelle}
-              </button>
-            ))}
-          </div>
-          <textarea
-            id="sms-message"
-            ref={zoneMessage}
-            className="input"
-            rows={5}
-            maxLength={LIMITE_SMS}
-            required
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Manao ahoana {prenom}, ..."
-          />
-          <p className="text-xs text-zinc-500">
-            {personnalise && cibles?.length ? `Le plus long : ${decompteSms(plusLong)}` : decompteSms(message)}
-          </p>
-          {personnalise && (
-            <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3 text-sm">
-              <p className="text-xs font-medium text-zinc-500">
-                {cibles?.length
-                  ? `Aperçu pour le n° 1 · ${nomAffiche(cibles[0]) || numeroLocal(cibles[0].numero)}${
-                      cibles.length > 1
-                        ? ` (et ${s(cibles.length - 1, "autre")}, chacun avec son nom)`
-                        : ""
-                    }`
-                  : "Aperçu"}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <form onSubmit={envoyer} className="grid min-w-0 gap-4 rounded-lg border border-zinc-200 bg-white p-5">
+          <h3 className="text-base font-semibold text-zinc-900">Nouveau SMS</h3>
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 text-sm font-medium text-zinc-700">Destinataire</legend>
+            <label className="flex items-center gap-2 text-sm text-zinc-700">
+              <input type="radio" name="destinataire" checked={choix === "numero"} onChange={() => setChoix("numero")} />
+              Un numéro
+            </label>
+            <label className="flex items-center gap-2 text-sm text-zinc-700">
+              <input type="radio" name="destinataire" checked={choix === "liste"} onChange={() => setChoix("liste")} />
+              Une liste de diffusion{donnees ? ` (${nombre.format(listes.length)})` : ""}
+            </label>
+            <label className="flex items-center gap-2 text-sm text-zinc-700">
+              <input type="radio" name="destinataire" checked={choix === "contacts"} onChange={() => setChoix("contacts")} />
+              Personnes ayant laissé leur numéro{donnees ? ` (${nombre.format(contacts.length)})` : ""}
+            </label>
+            {choix === "contacts" && (
+              <p className="text-xs text-zinc-500">
+                Responsables d’association et personnes inscrites (dossiers refusés exclus), chaque numéro une seule fois,
+                numérotés de 1 à {nombre.format(contacts.length)} par date de dépôt.
               </p>
-              <p className="mt-1 whitespace-pre-wrap text-zinc-900">{personnaliser(message, cibles?.[0])}</p>
-              {!cibles && (
-                <p className="mt-2 text-xs text-amber-800">
-                  Ce destinataire n’a pas de nom enregistré : les variables seront retirées du message.
-                </p>
-              )}
-              {cibles && sansNom.length > 0 && (
-                <p className="mt-2 text-xs text-amber-800">
-                  {s(sansNom.length, "destinataire")} sans nom (n° {plages(sansNom.map((c) => c.rang))}) : les variables
-                  seront retirées de leur message.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {nbDestinataires > 1 && (
-          <fieldset className="grid gap-3 rounded-md border border-zinc-200 p-4">
-            <legend className="px-1 text-sm font-medium text-zinc-700">Envoi progressif</legend>
-            <div className="flex flex-wrap gap-4">
-              <label className="flex flex-col gap-1 text-sm text-zinc-700">
-                Taille des blocs
-                <select className="input" value={taille} onChange={(e) => setTaille(e.target.value)}>
-                  <option value="0">Tout en une fois</option>
-                  {TAILLES.map((t) => (
-                    <option key={t} value={t}>
-                      {t} SMS par bloc
-                    </option>
-                  ))}
-                  <option value="autre">Autre…</option>
-                </select>
-              </label>
-              {taille === "autre" && (
-                <label className="flex flex-col gap-1 text-sm text-zinc-700">
-                  SMS par bloc
-                  <input
-                    type="number"
-                    className="input w-28"
-                    min={1}
-                    max={1000}
-                    step={1}
-                    value={tailleAutre}
-                    onChange={(e) => setTailleAutre(e.target.value)}
-                  />
-                </label>
-              )}
-              <label className="flex flex-col gap-1 text-sm text-zinc-700">
-                Intervalle entre deux blocs
-                <select className="input" value={intervalle} onChange={(e) => setIntervalle(Number(e.target.value))}>
-                  {INTERVALLES.map(([valeur, libelle]) => (
-                    <option key={valeur} value={valeur}>
-                      {libelle}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <p className="text-xs text-zinc-500">
-              {s(nbDestinataires, "destinataire")} : {plan.texte}
-            </p>
+            )}
           </fieldset>
-        )}
 
-        <div>
-          <button
-            type="submit"
-            disabled={envoiEnCours}
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
-          >
-            {envoiEnCours ? "Programmation…" : "Envoyer"}
-          </button>
-        </div>
-        {statut && (
-          <p role="status" className={`text-sm ${statut.erreur ? "text-red-700" : "text-green-700"}`}>
-            {statut.texte}
-          </p>
-        )}
-      </form>
+          {choix === "liste" && donnees && (
+            <ChoixListe
+              key={liste?.id ?? 0}
+              listes={listes}
+              liste={liste}
+              choisirListe={(id) => {
+                setListeId(id);
+                setSelection(null);
+              }}
+              selection={coches}
+              setSelection={setSelection}
+              dejaServis={dejaServis}
+              messageEcrit={Boolean(message.trim())}
+            />
+          )}
+
+          {choix === "numero" && (
+            <label className="flex flex-col gap-1 text-sm font-medium text-zinc-700 sm:max-w-xs">
+              Numéro
+              <input
+                type="tel"
+                className="input"
+                value={numero}
+                onChange={(e) => setNumero(e.target.value)}
+                placeholder="034 12 345 67"
+                autoComplete="off"
+                required
+              />
+            </label>
+          )}
+
+          <div className="grid gap-2">
+            <label htmlFor="sms-message" className="text-sm font-medium text-zinc-700">
+              Message
+            </label>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-zinc-500">
+              <span>Personnaliser avec :</span>
+              {VARIABLES.map(([variable, libelle, titre]) => (
+                <button
+                  key={variable}
+                  type="button"
+                  title={titre}
+                  onClick={() => insererVariable(variable)}
+                  className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                >
+                  {libelle}
+                </button>
+              ))}
+            </div>
+            <textarea
+              id="sms-message"
+              ref={zoneMessage}
+              className="input"
+              rows={5}
+              maxLength={LIMITE_SMS}
+              required
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Manao ahoana {prenom}, ..."
+            />
+            <p className="text-xs text-zinc-500">
+              {personnalise && cibles?.length ? `Le plus long : ${decompteSms(plusLong)}` : decompteSms(message)}
+            </p>
+            {personnalise && (
+              <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3 text-sm">
+                <p className="text-xs font-medium text-zinc-500">
+                  {cibles?.length
+                    ? `Aperçu pour le n° ${cibles[0].rang} · ${nomAffiche(cibles[0]) || numeroLocal(cibles[0].numero)}${
+                        cibles.length > 1
+                          ? ` (et ${s(cibles.length - 1, "autre")}, chacun avec son nom)`
+                          : ""
+                      }`
+                    : "Aperçu"}
+                </p>
+                <p className="mt-1 whitespace-pre-wrap text-zinc-900">{personnaliser(message, cibles?.[0])}</p>
+                {!cibles && (
+                  <p className="mt-2 text-xs text-amber-800">
+                    Ce destinataire n’a pas de nom enregistré : les variables seront retirées du message.
+                  </p>
+                )}
+                {cibles && sansNom.length > 0 && (
+                  <p className="mt-2 text-xs text-amber-800">
+                    {s(sansNom.length, "destinataire")} sans nom (n° {plages(sansNom.map((c) => c.rang))}) : les variables
+                    seront retirées de leur message.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {nbDestinataires > 1 && (
+            <fieldset className="grid gap-3 rounded-md border border-zinc-200 p-4">
+              <legend className="px-1 text-sm font-medium text-zinc-700">Envoi progressif</legend>
+              <div className="flex flex-wrap gap-4">
+                <label className="flex flex-col gap-1 text-sm text-zinc-700">
+                  Taille des blocs
+                  <select className="input" value={taille} onChange={(e) => setTaille(e.target.value)}>
+                    <option value="0">Tout en une fois</option>
+                    {TAILLES.map((t) => (
+                      <option key={t} value={t}>
+                        {t} SMS par bloc
+                      </option>
+                    ))}
+                    <option value="autre">Autre…</option>
+                  </select>
+                </label>
+                {taille === "autre" && (
+                  <label className="flex flex-col gap-1 text-sm text-zinc-700">
+                    SMS par bloc
+                    <input
+                      type="number"
+                      className="input w-28"
+                      min={1}
+                      max={1000}
+                      step={1}
+                      value={tailleAutre}
+                      onChange={(e) => setTailleAutre(e.target.value)}
+                    />
+                  </label>
+                )}
+                <label className="flex flex-col gap-1 text-sm text-zinc-700">
+                  Intervalle entre deux blocs
+                  <select className="input" value={intervalle} onChange={(e) => setIntervalle(Number(e.target.value))}>
+                    {INTERVALLES.map(([valeur, libelle]) => (
+                      <option key={valeur} value={valeur}>
+                        {libelle}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <p className="text-xs text-zinc-500">
+                {s(nbDestinataires, "destinataire")} : {plan.texte}
+              </p>
+            </fieldset>
+          )}
+
+          <div>
+            <button
+              type="submit"
+              disabled={envoiEnCours}
+              className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
+            >
+              {envoiEnCours ? "Programmation…" : "Envoyer"}
+            </button>
+          </div>
+          {statut && (
+            <p role="status" className={`text-sm ${statut.erreur ? "text-red-700" : "text-green-700"}`}>
+              {statut.texte}
+            </p>
+          )}
+        </form>
+        <ListesDiffusion listes={listes} recharger={charger} />
+      </div>
 
       <section className="rounded-lg border border-zinc-200 bg-white p-5">
         <h3 className="text-base font-semibold text-zinc-900">Historique des envois</h3>
@@ -452,7 +544,9 @@ function LigneLot({ lot, recharger }: { lot: LotSms; recharger: () => Promise<vo
             numeroLocal(lot.telephone)
           ) : (
             <>
-              {nombre.format(lot.total)} destinataires (n° 1 à {lot.total}){lot.blocs > 1 ? ` · ${lot.blocs} blocs` : ""}
+              {nombre.format(lot.total)} destinataires (n° {lot.rangs ? plages(lot.rangs) : `${lot.premier} à ${lot.dernier}`})
+              {lot.blocs > 1 ? ` · ${lot.blocs} blocs` : ""}
+              {lot.liste && <small className="block text-xs text-zinc-500">Liste « {lot.liste} »</small>}
               <br />
               <small className="text-zinc-500">
                 {s(lot.traites, "envoyé")} · {s(restants, "restant")}

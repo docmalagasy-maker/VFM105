@@ -68,3 +68,28 @@ export function plages(rangs: number[]): string {
 /** Affichage au format local : +261341234567 → 034 12 345 67. */
 export const numeroLocal = (telephone: string) =>
   telephone.replace(/^\+261(\d{2})(\d{2})(\d{3})(\d{2})$/, "0$1 $2 $3 $4");
+
+/**
+ * Nom d'une fiche de liste de diffusion (« RAKOTO Jean Pierre » ou « Jean
+ * Rakoto ») découpé en nom et prénoms, comme sur le site Rado Milijaona :
+ * les mots en capitales du début forment le nom ; sinon, le premier mot est
+ * le prénom et le reste le nom.
+ */
+export function decouperNom(nomComplet: string): FicheSms {
+  const mots = propre(nomComplet).split(" ").filter(Boolean);
+  const capitales = (mot: string) => /\p{L}/u.test(mot) && mot === mot.toLocaleUpperCase("fr");
+  let n = 0;
+  while (n < mots.length && capitales(mots[n])) n++;
+  if (n === mots.length && n > 1) n = 1;
+  if (n === 0 && mots.length > 1) return { nom: mots.slice(1).join(" "), prenom: mots[0] };
+  return { nom: mots.slice(0, n).join(" "), prenom: mots.slice(n).join(" ") };
+}
+
+/**
+ * Numéros mobiles malgaches trouvés dans un texte (03x xx xxx xx, +261 3x…,
+ * ou 3x… quand Excel a retiré le zéro), au format +261XXXXXXXXX.
+ */
+export function mobilesDans(texte: string): string[] {
+  const motif = /(?<!\d)(?:(?:\+|00)\s*261[\s.-]?|0)?(3[2-9])((?:[\s.-]?\d){7})(?!\d)/g;
+  return [...String(texte ?? "").matchAll(motif)].map((m) => `+261${m[1]}${m[2].replace(/\D/g, "")}`);
+}

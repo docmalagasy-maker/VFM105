@@ -6,7 +6,7 @@ import { validateTelephoneMadagascar } from "@/lib/validation";
 
 /**
  * Onglet admin « SMS » : envoi progressif par blocs (repris du site Rado
- * Milijaona, sans les listes de diffusion). Les SMS sont envoyés par la même
+ * Milijaona). Les SMS sont envoyés par la même
  * passerelle Android que les SMS de confirmation des dossiers
  * (src/app/api/sms-gateway/*) ; leur référence passerelle est « sms-<id> ».
  */
@@ -18,6 +18,8 @@ export type Remise = "recu" | "indisponible" | "non_remis";
 
 export interface Destinataire extends FicheSms {
   numero: string;
+  /** Numéro d'ordre imposé (place dans la liste de diffusion) ; sinon la position dans l'envoi. */
+  rang?: number;
 }
 
 /** Numéro mobile malgache au format +261XXXXXXXXX, ou null. */
@@ -57,7 +59,11 @@ export async function contactsAvecNumero(): Promise<Destinataire[]> {
 export async function programmerSms(
   destinataires: Destinataire[],
   modele: string,
-  { taille = 0, intervalle = 0 }: { taille?: number; intervalle?: number } = {}
+  {
+    taille = 0,
+    intervalle = 0,
+    liste = null,
+  }: { taille?: number; intervalle?: number; liste?: string | null } = {}
 ): Promise<string> {
   await verifierSchema();
   const lot = `${Date.now().toString(36)}-${crypto.randomBytes(3).toString("hex")}`;
@@ -74,7 +80,7 @@ export async function programmerSms(
   destinataires.forEach((d, index) => {
     const bloc = taille > 0 ? Math.floor(index / taille) + 1 : 1;
     colonnes.bloc.push(bloc);
-    colonnes.rang.push(index + 1);
+    colonnes.rang.push(d.rang ?? index + 1);
     colonnes.telephone.push(d.numero);
     colonnes.nom.push(d.nom);
     colonnes.prenom.push(d.prenom);
@@ -82,8 +88,8 @@ export async function programmerSms(
     colonnes.envoiApres.push(new Date(depart + (bloc - 1) * intervalle * 60000).toISOString());
   });
   await getPool().query(
-    `INSERT INTO sms_envois (lot, bloc, rang, telephone, nom, prenom, modele, message, intervalle, envoi_apres)
-     SELECT $1, t.bloc, t.rang, t.telephone, t.nom, t.prenom, $2, t.message, $3, t.envoi_apres
+    `INSERT INTO sms_envois (lot, bloc, rang, telephone, nom, prenom, modele, message, intervalle, envoi_apres, liste)
+     SELECT $1, t.bloc, t.rang, t.telephone, t.nom, t.prenom, $2, t.message, $3, t.envoi_apres, $11
      FROM unnest($4::int[], $5::int[], $6::text[], $7::text[], $8::text[], $9::text[], $10::timestamptz[])
        AS t(bloc, rang, telephone, nom, prenom, message, envoi_apres)`,
     [
@@ -97,6 +103,7 @@ export async function programmerSms(
       colonnes.prenom,
       colonnes.message,
       colonnes.envoiApres,
+      liste,
     ]
   );
   return lot;
@@ -119,6 +126,13 @@ export interface LotSms {
   traites: number;
   annules: number;
   telephone: string | null;
+  /** Liste de diffusion de l'envoi, s'il y en a une. */
+  liste: string | null;
+  /** Premier et dernier numéro d'ordre des destinataires. */
+  premier: number;
+  dernier: number;
+  /** Numéros d'ordre, seulement s'ils ne se suivent pas tous (plage choisie dans une liste). */
+  rangs: number[] | null;
 }
 
 export async function listerLots(): Promise<LotSms[]> {
@@ -135,7 +149,10 @@ export async function listerLots(): Promise<LotSms[]> {
        count(*) FILTER (WHERE statut = 'suspendu')::int AS suspendus,
        count(*) FILTER (WHERE statut IN ('envoye', 'echec'))::int AS traites,
        count(*) FILTER (WHERE statut = 'annule')::int AS annules,
-       CASE WHEN count(*) = 1 THEN min(telephone) END AS telephone
+       CASE WHEN count(*) = 1 THEN min(telephone) END AS telephone,
+       min(liste) AS liste,
+       min(rang)::int AS premier, max(rang)::int AS dernier,
+       CASE WHEN max(rang) - min(rang) + 1 <> count(*) THEN array_agg(rang ORDER BY rang) END AS rangs
      FROM sms_envois GROUP BY lot ORDER BY min(id) DESC LIMIT 100`
   );
   return r.rows.map((l) => ({ ...l, cree_le: new Date(l.cree_le).toISOString() }));

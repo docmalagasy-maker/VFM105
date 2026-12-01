@@ -9,9 +9,10 @@ import {
   programmerSms,
   type Destinataire,
 } from "@/lib/sms-campagnes";
-import { LIMITE_SMS, personnaliser } from "@/lib/sms-personnaliser";
+import { listerListes, lireListe } from "@/lib/sms-listes";
+import { decouperNom, LIMITE_SMS, personnaliser } from "@/lib/sms-personnaliser";
 
-/** Onglet « SMS » : historique des envois, état de la passerelle et personnes joignables (super-administrateur). */
+/** Onglet « SMS » : historique, passerelle, personnes joignables et listes de diffusion (super-administrateur). */
 export async function GET() {
   try {
     await exigerSession(true);
@@ -25,10 +26,15 @@ export async function GET() {
   const lots = await listerLots();
   const passerelle = await etatPasserelle();
   const contacts = await contactsAvecNumero();
-  return NextResponse.json({ lots, passerelle, contacts }, { headers: { "Cache-Control": "no-store" } });
+  const listes = await listerListes();
+  return NextResponse.json({ lots, passerelle, contacts, listes }, { headers: { "Cache-Control": "no-store" } });
 }
 
-/** Programme un envoi : un numéro, ou toutes les personnes ayant laissé leur numéro, par blocs. */
+/**
+ * Programme un envoi par blocs : un numéro, les destinataires cochés d'une
+ * liste de diffusion (numéro d'ordre = place dans la liste), ou toutes les
+ * personnes ayant laissé leur numéro.
+ */
 export async function POST(request: NextRequest) {
   try {
     await exigerSession(true);
@@ -45,10 +51,20 @@ export async function POST(request: NextRequest) {
   }
 
   let destinataires: Destinataire[];
+  let nomListe: string | null = null;
   if (data?.destinataire === "numero") {
     const numero = normaliserNumero(String(data.numero ?? ""));
     if (!numero) return NextResponse.json({ erreur: "Numéro non reconnu." }, { status: 400 });
     destinataires = [{ numero, nom: "", prenom: "" }];
+  } else if (data?.destinataire === "liste") {
+    const liste = Number.isInteger(Number(data.liste)) ? await lireListe(Number(data.liste)) : null;
+    if (!liste) return NextResponse.json({ erreur: "Liste introuvable." }, { status: 404 });
+    // Destinataires cochés, sinon toute la liste ; chaque numéro une seule fois.
+    const coches = Array.isArray(data.numeros) ? new Set(data.numeros.map(String)) : null;
+    destinataires = liste.contacts
+      .map((c, index) => ({ numero: c.numero, ...decouperNom(c.nom), rang: index + 1 }))
+      .filter((c) => !coches || coches.has(c.numero));
+    nomListe = liste.nom;
   } else if (data?.destinataire === "contacts") {
     destinataires = await contactsAvecNumero();
   } else {
@@ -73,7 +89,7 @@ export async function POST(request: NextRequest) {
   const taille = Number.isInteger(data?.taille) && data.taille > 0 && data.taille <= 1000 ? data.taille : 0;
   const intervalle =
     Number.isInteger(data?.intervalle) && data.intervalle >= 0 && data.intervalle <= 1440 ? data.intervalle : 0;
-  await programmerSms(destinataires, message, { taille, intervalle });
+  await programmerSms(destinataires, message, { taille, intervalle, liste: nomListe });
   return NextResponse.json({
     ok: true,
     total: destinataires.length,
