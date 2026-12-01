@@ -2760,6 +2760,62 @@ un téléphone.
 
 ---
 
+## Lot Z — Passerelle SMS 1.2 : toujours en surveillance (1er décembre 2026)
+
+**Demande :** qu'Android ne ferme jamais l'application passerelle.
+
+**Constat :** sur le téléphone passerelle (Huawei HMA-AL00, EMUI, Android 10),
+l'application était en « Lancement d'application : gérée automatiquement » :
+Huawei bloquait ses relances (la passerelle n'a pas redémarré seule après
+la mise à jour).
+
+**Application 1.2** (`android-sms-gateway/`, versionCode 3) :
+- processeur maintenu éveillé (verrou partiel) pour sonder toutes les 15 s,
+  écran éteint ;
+- service non arrêté quand l'application est fermée depuis les récents
+  (`stopWithTask=false`) ; relance programmée en cas de fermeture
+  (2 s) ou d'arrêt du service par Android (5 s) ;
+- contrôle toutes les 5 minutes (alarme autorisée en veille) : relance si
+  la passerelle a été fermée ;
+- relance après redémarrage du téléphone (dont démarrage rapide) et après
+  mise à jour de l'application ;
+- demande d'exemption de l'optimisation de la batterie au démarrage ;
+  état affiché dans le journal ; journal « Passerelle endormie par Android
+  pendant N min » si une pause dure plus de 2 minutes ;
+- un arrêt volontaire (bouton « Arrêter la passerelle ») n'est jamais relancé.
+
+**Réglages appliqués au téléphone (par USB) :**
+- exemption de l'optimisation de la batterie (liste blanche « deviceidle ») ;
+- exécution en arrière-plan et verrou d'éveil autorisés (appops),
+  compartiment de veille « actif » ;
+- Huawei, Lancement d'application : **gestion manuelle**, lancement
+  automatique, lancement secondaire et exécution en arrière-plan activés ;
+- carte de l'application **verrouillée** dans les applications récentes
+  (« Tout effacer » ne la ferme pas).
+
+**Tests sur le téléphone :**
+- application fermée depuis les applications récentes : même processus,
+  service toujours actif pendant 2 min 13 s d'observation ;
+- veille profonde forcée (écran éteint, débranché, « deep idle ») :
+  sondages toutes les 15 s sans interruption pendant 2 min 30 (dernier
+  sondage toujours à moins de 5 s) ;
+- version 1.2 démarrée : « Batterie : passerelle exemptée de mise en
+  veille » ; carte SIM 2 (Yas) toujours choisie et disponible.
+
+**Non testé :** redémarrage complet du téléphone (relance au démarrage
+prévue et autorisée par le lancement automatique Huawei).
+
+**À savoir :** ne pas utiliser « Arrêter la passerelle » ni « Forcer
+l'arrêt » (Android ne relance pas une application arrêtée de force) ;
+laisser le téléphone branché ; garder le mode d'alimentation normal ou
+performance (pas « Ultra »).
+
+**Fichiers :** `BootReceiver.kt`, `GatewayService.kt`, `MainActivity.kt`,
+`AndroidManifest.xml`, `app/build.gradle.kts`, `README.md`. APK local :
+`android-sms-gateway/VFM-Passerelle-SMS-1.2.apk` (installé).
+
+---
+
 ## Lot S — Maintenance et sécurité
 
 ### S1 — Mise à jour de sécurité de Next.js et sharp (9 octobre 2026)

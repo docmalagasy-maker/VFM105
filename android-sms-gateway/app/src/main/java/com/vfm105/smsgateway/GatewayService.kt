@@ -12,6 +12,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.IBinder
+import android.os.PowerManager
+import android.os.SystemClock
 import android.telephony.SmsManager
 import android.telephony.SmsMessage
 import androidx.core.app.NotificationCompat
@@ -36,6 +38,9 @@ class GatewayService : Service() {
 
     private val portee = CoroutineScope(Dispatchers.IO + Job())
     private var boucleDemarree = false
+
+    /** Garde le processeur éveillé, écran éteint, pour que le sondage continue toutes les 15 s. */
+    private var verrouEveil: PowerManager.WakeLock? = null
 
     /** Raison de la suspension en cours (carte SIM d'envoi indisponible), null si les envois tournent. */
     @Volatile
@@ -66,6 +71,14 @@ class GatewayService : Service() {
             ""
         }
         GatewayLog.ajouter("Passerelle ${GatewayApi.version} démarrée — envois par le ${SimExpeditrice.NUMERO_AFFICHE}")
+        val energie = getSystemService(PowerManager::class.java)
+        GatewayLog.ajouter(
+            if (energie.isIgnoringBatteryOptimizations(packageName)) "Batterie : passerelle exemptée de mise en veille."
+            else "ATTENTION batterie : Android peut endormir la passerelle (Paramètres > Applications > VFM 105 – Passerelle SMS > Batterie)."
+        )
+        verrouEveil = energie
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "VfmGateway::sondage")
+            .apply { setReferenceCounted(false); acquire() }
         ContextCompat.registerReceiver(
             this, recepteurRemise,
             IntentFilter(ACTION_REMISE).apply { addDataScheme(SCHEMA_REMISE) },
@@ -105,6 +118,8 @@ class GatewayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(ID_NOTIFICATION, construireNotification("En attente du premier sondage..."))
+        // Contrôle toutes les 5 minutes : relance si Android a fermé la passerelle.
+        BootReceiver.programmer(this)
         if (!boucleDemarree) {
             boucleDemarree = true
             demarrerBoucle()
@@ -112,10 +127,22 @@ class GatewayService : Service() {
         return START_STICKY
     }
 
+    /** Application balayée de la liste des applications récentes : relance dans 2 secondes. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (Prefs.estActif(this)) {
+            GatewayLog.ajouter("Application fermée depuis les applications récentes : relance.")
+            BootReceiver.programmer(this, 2_000L)
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         portee.cancel()
         unregisterReceiver(recepteurRemise)
+        verrouEveil?.release()
+        // Service arrêté par Android (et non par le bouton) : relance rapide.
+        if (Prefs.estActif(this)) BootReceiver.programmer(this, 5_000L)
         GatewayState.definirActif(false)
         GatewayState.definirSuspension(null)
     }
@@ -125,7 +152,13 @@ class GatewayService : Service() {
         portee.launch {
             while (true) {
                 sonder(contexte)
+                val avantPause = SystemClock.elapsedRealtime()
                 delay(INTERVALLE_MS)
+                // Une pause de 15 s qui dure des minutes : Android a mis la passerelle en veille.
+                val pause = SystemClock.elapsedRealtime() - avantPause
+                if (pause > INTERVALLE_MS + 2 * 60_000L) {
+                    GatewayLog.ajouter("Passerelle endormie par Android pendant ${pause / 60_000} min.")
+                }
             }
         }
     }

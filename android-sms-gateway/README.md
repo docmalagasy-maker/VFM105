@@ -80,6 +80,21 @@ Les deux routes répondent `401` si le secret est absent ou incorrect, et
   elle ne bascule **jamais** sur l'autre carte SIM. Reprise automatique dès
   que la carte SIM revient.
 
+- **Toujours en surveillance (version 1.2)** : service au premier plan
+  relancé par Android (`START_STICKY`), non lié à la liste des applications
+  récentes (`stopWithTask=false`), processeur maintenu éveillé (verrou
+  partiel), contrôle toutes les 5 minutes par une alarme autorisée en
+  veille qui relance la passerelle si Android l'a fermée, relance après
+  redémarrage du téléphone et après mise à jour, demande d'exemption de
+  l'optimisation de la batterie au démarrage. Le journal signale toute mise
+  en veille de plus de 2 minutes.
+- **Réglages du téléphone (Huawei)** : Paramètres > Applications >
+  Lancement d'application > « VFM 105 – Passerelle SMS » : gestion
+  manuelle avec lancement automatique, lancement secondaire et exécution en
+  arrière-plan activés ; carte verrouillée dans les applications récentes
+  (glisser la carte vers le bas) ; exemption batterie
+  (`adb shell dumpsys deviceidle whitelist +com.vfm105.smsgateway`).
+
 ## Sécurité
 
 Le secret (`SMS_GATEWAY_SECRET`) est la seule protection empêchant un tiers

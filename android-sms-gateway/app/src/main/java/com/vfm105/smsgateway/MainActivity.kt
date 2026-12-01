@@ -1,7 +1,11 @@
 package com.vfm105.smsgateway
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -192,6 +196,19 @@ class MainActivity : AppCompatActivity() {
     private fun demarrerPasserelle() {
         Prefs.definirActif(this, true)
         ContextCompat.startForegroundService(this, Intent(this, GatewayService::class.java))
+        demanderExemptionBatterie()
+    }
+
+    /** Demande une fois à Android de ne jamais mettre la passerelle en veille. */
+    @SuppressLint("BatteryLife")
+    private fun demanderExemptionBatterie() {
+        val energie = getSystemService(PowerManager::class.java)
+        if (energie.isIgnoringBatteryOptimizations(packageName)) return
+        try {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        } catch (erreur: Exception) {
+            GatewayLog.ajouter("Exemption batterie à régler à la main : ${erreur.message}")
+        }
     }
 
     private fun arreterPasserelle() {
