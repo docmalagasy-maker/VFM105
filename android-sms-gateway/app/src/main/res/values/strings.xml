@@ -1,11 +1,14 @@
 <resources>
     <string name="app_name">VFM 105 – Passerelle SMS</string>
     <string name="label_server_url">Adresse du site</string>
-    <string name="label_secret">Secret partagé (SMS_GATEWAY_SECRET)</string>
+    <string name="label_secret">Clé secrète (SMS_GATEWAY_SECRET)</string>
     <string name="button_start">Démarrer la passerelle</string>
     <string name="button_stop">Arrêter la passerelle</string>
     <string name="status_stopped">Passerelle arrêtée</string>
     <string name="status_running">Passerelle active</string>
+    <string name="status_running_detail">Surveillance en cours : le site est consulté toutes les 15 secondes.</string>
+    <string name="status_stopped_detail">Aucun SMS n\'est envoyé. Démarrez la passerelle pour reprendre les envois.</string>
+    <string name="status_suspended">Envois suspendus</string>
     <string name="notification_channel_name">Passerelle SMS VFM 105</string>
     <string name="notification_title">Passerelle SMS VFM 105 active</string>
     <string name="notification_channel_alert">Alertes de la passerelle SMS</string>
@@ -16,4 +19,15 @@
     <string name="sim_none">Aucune carte SIM choisie : la passerelle n\'enverra rien tant qu\'elle n\'est pas choisie.</string>
     <string name="permission_phone_required">Autorisation « Téléphone » refusée : impossible d\'identifier la carte SIM d\'envoi.</string>
     <string name="permission_required">Autorisation SMS refusée : la passerelle ne peut pas fonctionner sans elle.</string>
+    <string name="menu_settings">Paramètres</string>
+    <string name="menu_log">Journal technique</string>
+    <string name="menu_clear">Effacer l\'historique</string>
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_hint">La passerelle consulte ce site et s\'identifie avec la clé secrète. Les changements s\'appliquent au sondage suivant.</string>
+    <string name="settings_save">Enregistrer</string>
+    <string name="settings_saved">Paramètres enregistrés.</string>
+    <string name="settings_missing">Renseignez l\'adresse du site et la clé secrète dans Paramètres.</string>
+    <string name="history_title">Historique des SMS</string>
+    <string name="history_empty">Aucun SMS envoyé par ce téléphone pour le moment.</string>
+    <string name="history_legend">🟢 Envoyé   🟡 En attente   🔴 Échec   ⚫ Téléphone éteint ou indisponible</string>
 </resources>

@@ -64,6 +64,7 @@ class GatewayService : Service() {
     override fun onCreate() {
         super.onCreate()
         creerCanauxNotification()
+        SmsHistorique.charger(this)
         GatewayState.definirActif(true)
         GatewayApi.version = try {
             packageManager.getPackageInfo(packageName, 0).versionName ?: ""
@@ -104,6 +105,7 @@ class GatewayService : Service() {
                 else -> "non_remis"
             }
             GatewayLog.ajouter("Remise $reference : $remise")
+            SmsHistorique.remise(context, reference, remise)
             val url = Prefs.url(context)
             val secret = Prefs.secret(context)
             portee.launch {
@@ -235,13 +237,19 @@ class GatewayService : Service() {
     }
 
     private fun envoyerEtSignaler(contexte: Context, url: String, secret: String, sms: SmsAEnvoyer) {
+        SmsHistorique.commencer(contexte, sms.reference, sms.telephone, sms.message)
         val erreur = try {
             envoyerSms(contexte, sms.telephone, sms.message, sms.reference)
         } catch (perte: SimPerdue) {
+            SmsHistorique.terminer(contexte, sms.reference, SmsHistorique.Statut.SUSPENDU, perte.message)
             throw perte
         } catch (exception: Exception) {
             exception.message ?: "erreur inconnue"
         }
+        SmsHistorique.terminer(
+            contexte, sms.reference,
+            if (erreur == null) SmsHistorique.Statut.ENVOYE else SmsHistorique.Statut.ECHEC, erreur
+        )
         if (erreur == null) GatewayLog.ajouter("SMS envoyé à ${sms.telephone} (${sms.reference})")
         else GatewayLog.ajouter("Échec d'envoi à ${sms.telephone} (${sms.reference}) : $erreur")
         try {

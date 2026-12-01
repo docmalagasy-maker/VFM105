@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menu_parametres"
+        android:title="@string/menu_settings"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_sim"
+        android:title="@string/button_choose_sim"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_journal"
+        android:title="@string/menu_log"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_effacer"
+        android:title="@string/menu_clear"
+        app:showAsAction="never" />
+</menu>

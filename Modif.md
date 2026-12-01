@@ -2819,6 +2819,53 @@ performance (pas « Ultra »).
 
 ---
 
+## Lot AA — Passerelle SMS 1.3 : nouveau design (1er décembre 2026)
+
+**Demande :** paramètres dans un menu ⋮, historique des SMS lisible et
+harmonisé avec le site, bouton Démarrer / Arrêter moderne.
+
+**Après (application 1.3, versionCode 4) :**
+- couleurs de l'administration du site (marine, rouge, vert, fond
+  gris-bleu, cartes arrondies à bordure fine) ; barre bleu marine avec la
+  goutte VFM, « Passerelle SMS » et « VFM 105 · en surveillance / arrêtée » ;
+- **menu ⋮** : **Paramètres** (nouvel écran : adresse du site et clé
+  secrète, masquée, vérifiées à l'enregistrement), Choisir la carte SIM,
+  Journal technique (ancien journal, pour le dépannage), Effacer
+  l'historique. L'adresse et la clé ne sont plus sur l'écran principal ;
+- **carte d'état** : verte « Passerelle active » avec point pulsant et
+  bouton blanc à contour rouge « ■ Arrêter la passerelle » (confirmation
+  demandée) ; rouge « Envois suspendus » avec la raison ; blanche
+  « Passerelle arrêtée » avec grand bouton vert « ▶ Démarrer la
+  passerelle » ; démarrage sans clé secrète : ouverture des Paramètres ;
+- **carte SIM d'envoi** : « ✓ SIM 2 · Yas » en vert, ou la raison de
+  l'indisponibilité en rouge ; touche « Changer » ;
+- **Historique des SMS** (inspiré de l'historique du site) : bilan
+  « Aujourd'hui : X envoyés · Y échecs · Z en attente », légende
+  🟢 🟡 🔴 ⚫, une carte par SMS (numéro au format local, date et heure,
+  message sur 2 lignes, entier au toucher, pastille d'état aux couleurs du
+  site : Envoyé, Envoyé · reçu, Envoi en cours, En attente · carte SIM
+  indisponible, Échec d'envoi avec la raison, Non remis, Téléphone éteint
+  ou indisponible) ; 300 SMS conservés sur le téléphone, mis à jour par les
+  accusés de l'opérateur.
+
+**Vérifié sur le téléphone :** installation (confirmation Huawei « sources
+inconnues » à chaque mise à jour par USB), passerelle relancée seule après
+la mise à jour, écran principal conforme (carte verte, bouton Arrêter,
+carte SIM, historique vide). Un premier envoi de la 1.3 plantait à
+l'ouverture de l'écran (liste créée avant son gestionnaire de disposition),
+corrigé avant la version finale. Menu ⋮ et écran Paramètres non contrôlés
+sur le téléphone (téléphone utilisé au même moment). L'historique ne
+contient que les SMS envoyés depuis la 1.3.
+
+**Fichiers :** `MainActivity.kt`, `ParametresActivity.kt` (nouveau),
+`SmsHistorique.kt` (nouveau), `GatewayService.kt`, `AndroidManifest.xml`,
+`activity_main.xml`, `entete_principal.xml`, `ligne_sms.xml`,
+`activity_parametres.xml`, `menu_principal.xml`, `colors.xml`,
+`themes.xml`, `strings.xml`, icônes et logo. APK local :
+`android-sms-gateway/VFM-Passerelle-SMS-1.3.apk` (installé).
+
+---
+
 ## Lot S — Maintenance et sécurité
 
 ### S1 — Mise à jour de sécurité de Next.js et sharp (9 octobre 2026)

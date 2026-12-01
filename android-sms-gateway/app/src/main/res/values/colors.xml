@@ -1,6 +1,30 @@
 <resources>
-    <color name="primary">#18181B</color>
-    <color name="primary_dark">#000000</color>
-    <color name="accent">#3B82F6</color>
-    <color name="background">#FAFAFA</color>
+    <!-- Couleurs de l'administration du site (admin.css) -->
+    <color name="primary">#142B47</color>
+    <color name="primary_dark">#0C1C30</color>
+    <color name="accent">#D81F26</color>
+    <color name="background">#F6F8FB</color>
+    <color name="navy">#142B47</color>
+    <color name="navy_deep">#0C1C30</color>
+    <color name="rouge">#D81F26</color>
+    <color name="rouge_fonce">#B3161C</color>
+    <color name="vert">#0A9A4A</color>
+    <color name="ciel_clair">#E6F3FC</color>
+    <color name="encre">#142033</color>
+    <color name="gris">#5A6678</color>
+    <color name="ligne">#E1E6EE</color>
+    <color name="blanc">#FFFFFF</color>
+    <!-- Pastilles d'état (comme l'historique du site) -->
+    <color name="ok_fond">#F0FDF4</color>
+    <color name="ok_bord">#BBF7D0</color>
+    <color name="ok_texte">#166534</color>
+    <color name="attente_fond">#FFFBEB</color>
+    <color name="attente_bord">#FDE68A</color>
+    <color name="attente_texte">#92400E</color>
+    <color name="echec_fond">#FEF2F2</color>
+    <color name="echec_bord">#FECACA</color>
+    <color name="echec_texte">#991B1B</color>
+    <color name="off_fond">#F4F4F5</color>
+    <color name="off_bord">#D4D4D8</color>
+    <color name="off_texte">#27272A</color>
 </resources>
