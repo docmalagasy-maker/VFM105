@@ -14,7 +14,9 @@ import DemandesProgrammeVue from "./DemandesProgrammeVue";
 import EnteteAdmin, { ongletsVisibles, type Vue } from "./EnteteAdmin";
 import FichesDossiers from "./FichesDossiers";
 import GalerieAdmin from "./GalerieAdmin";
+import ExportDiffusion from "./ExportDiffusion";
 import HistoriqueVue from "./HistoriqueVue";
+import { contactsDiffusion, lireFiltres } from "@/lib/historique";
 import PersonnesVue from "./PersonnesVue";
 import { libelleEmailConfirmation, LIBELLES_SMS, LIBELLES_STATUT } from "./libelles";
 import SmsAdmin from "./SmsAdmin";
@@ -62,6 +64,7 @@ export default async function AdminPage({
         </p>
       )}
       {vue === "conference" && <SuiviInscriptions etatInitial={await etatInscriptions().catch(() => null)} />}
+      {vue === "conference" && <DiffusionConference q={q} district={district} />}
 
       {avecRecherche && (
         <form className="mt-4" method="get">
@@ -126,6 +129,25 @@ export default async function AdminPage({
         </>
       )}
       {vue === "admins" && estSuper && <AdministrateursVue administrateurs={await listerAdministrateurs()} />}
+    </div>
+  );
+}
+
+/** Export en liste de diffusion SMS des inscriptions à la conférence (recherche en cours comprise). */
+async function DiffusionConference({ q, district }: { q?: string; district?: string }) {
+  const filtres = lireFiltres({ q, inscription: "conference" }, district);
+  const { contacts, sansNumero, doublons } = await contactsDiffusion(filtres);
+  const parametres = new URLSearchParams({ inscription: "conference" });
+  if (q?.trim()) parametres.set("q", q.trim());
+  return (
+    <div className="mt-6">
+      <ExportDiffusion
+        href={`/api/admin/historique/diffusion?${parametres}`}
+        numeros={contacts.length}
+        sansNumero={sansNumero}
+        doublons={doublons}
+        conference
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { getPool } from "@/lib/db";
 import { CAMPAGNE_CONFERENCE } from "@/lib/inscriptions";
 import { verifierSchema } from "@/lib/schema";
+import { normaliserNumero } from "@/lib/sms-campagnes";
 
 /**
  * Onglet admin « Historique des dossiers » : tous les dossiers jamais déposés,
@@ -48,37 +49,116 @@ export function libelleInscription(campagne: string | null): string {
   return campagne;
 }
 
-export async function listerHistorique(filtres: FiltresHistorique): Promise<Historique> {
-  await verifierSchema();
-  const motif = filtres.recherche?.trim() ? `%${filtres.recherche.trim()}%` : null;
-  const inscription = filtres.inscription === "conference" ? CAMPAGNE_CONFERENCE : (filtres.inscription ?? null);
-  const r = await getPool().query(
-    `WITH tous AS (
+/** Filtres lus dans l'adresse (?q=&type=&inscription=), district imposé aux administrateurs de district. */
+export function lireFiltres(
+  p: { q?: string | null; type?: string | null; inscription?: string | null },
+  district?: string
+): FiltresHistorique {
+  return {
+    recherche: p.q ?? undefined,
+    type: p.type === "association" || p.type === "personne" ? p.type : undefined,
+    inscription: p.inscription === "adhesion" || p.inscription === "conference" ? p.inscription : undefined,
+    district,
+  };
+}
+
+/** Tous les dossiers sous une même forme (associations puis personnes), et leurs filtres $1 à $4. */
+const TOUS = `WITH tous AS (
        SELECT reference, 'association' AS type, date_depot, campagne, association_nom AS nom,
          coalesce(association_district, '') AS district, coalesce(association_commune, '') AS commune,
          telephone, nombre_participants AS participants, statut,
+         coalesce(responsables->0->>'nom', '') AS contact_nom, coalesce(responsables->0->>'prenom', '') AS contact_prenom,
+         association_nom AS association,
          concat_ws(' ', reference, association_nom, association_district, association_commune,
            association_fokontany, telephone, responsables::text) AS texte
        FROM dossiers
        UNION ALL
        SELECT reference, 'personne', date_depot, campagne, trim(concat_ws(' ', nom, prenom)),
          coalesce(district, ''), coalesce(commune, ''), telephone, nombre_participants, statut,
+         coalesce(nom, ''), coalesce(prenom, ''), coalesce(association, ''),
          concat_ws(' ', reference, nom, prenom, district, commune, fokontany, activite, telephone, association)
        FROM dossiers_personnes
-     )
+     )`;
+const FILTRES = `($1::text IS NULL OR texte ILIKE $1)
+       AND ($2::text IS NULL OR type = $2)
+       AND ($3::text IS NULL OR ($3 = 'adhesion' AND campagne IS NULL) OR campagne = $3)
+       AND ($4::text IS NULL OR district = $4)`;
+
+function parametres(filtres: FiltresHistorique) {
+  const motif = filtres.recherche?.trim() ? `%${filtres.recherche.trim()}%` : null;
+  const inscription = filtres.inscription === "conference" ? CAMPAGNE_CONFERENCE : (filtres.inscription ?? null);
+  return [motif, filtres.type ?? null, inscription, filtres.district ?? null];
+}
+
+export interface ContactDiffusion {
+  /** Numéro mobile au format +261XXXXXXXXX. */
+  numero: string;
+  nom: string;
+  prenom: string;
+  type: TypeHistorique;
+  association: string;
+  district: string;
+  reference: string;
+}
+
+/** Une liste de diffusion compte au plus 5 000 numéros (comme sur le site Rado Milijaona). */
+export const LIMITE_DIFFUSION = 5000;
+
+/**
+ * Liste de diffusion SMS des dossiers filtrés : responsable de chaque
+ * association et chaque personne inscrite, dossiers refusés exclus, chaque
+ * numéro mobile valide une seule fois, du plus ancien dépôt au plus récent
+ * (le numéro d'ordre des destinataires reste ainsi stable d'un export à l'autre).
+ */
+export async function contactsDiffusion(filtres: FiltresHistorique): Promise<{
+  contacts: ContactDiffusion[];
+  sansNumero: number;
+  doublons: number;
+}> {
+  await verifierSchema();
+  const r = await getPool().query(
+    `${TOUS}
+     SELECT reference, type, telephone, contact_nom, contact_prenom, association, district
+     FROM tous
+     WHERE statut <> 'refuse' AND ${FILTRES}
+     ORDER BY date_depot, reference`,
+    parametres(filtres)
+  );
+  const vus = new Map<string, ContactDiffusion>();
+  let sansNumero = 0;
+  let doublons = 0;
+  for (const l of r.rows) {
+    const numero = normaliserNumero(l.telephone ?? "");
+    if (!numero) sansNumero++;
+    else if (vus.has(numero)) doublons++;
+    else
+      vus.set(numero, {
+        numero,
+        nom: String(l.contact_nom).replace(/\s+/g, " ").trim(),
+        prenom: String(l.contact_prenom).replace(/\s+/g, " ").trim(),
+        type: l.type,
+        association: String(l.association ?? "").trim(),
+        district: l.district,
+        reference: l.reference,
+      });
+  }
+  return { contacts: [...vus.values()], sansNumero, doublons };
+}
+
+export async function listerHistorique(filtres: FiltresHistorique): Promise<Historique> {
+  await verifierSchema();
+  const r = await getPool().query(
+    `${TOUS}
      SELECT reference, type, date_depot, campagne, nom, district, commune, telephone, participants, statut,
        count(*) OVER () AS total,
        count(*) FILTER (WHERE type = 'association') OVER () AS associations,
        count(*) FILTER (WHERE type = 'personne') OVER () AS personnes,
        sum(participants) OVER () AS total_participants
      FROM tous
-     WHERE ($1::text IS NULL OR texte ILIKE $1)
-       AND ($2::text IS NULL OR type = $2)
-       AND ($3::text IS NULL OR ($3 = 'adhesion' AND campagne IS NULL) OR campagne = $3)
-       AND ($4::text IS NULL OR district = $4)
+     WHERE ${FILTRES}
      ORDER BY date_depot DESC, reference DESC
      LIMIT ${LIMITE_HISTORIQUE}`,
-    [motif, filtres.type ?? null, inscription, filtres.district ?? null]
+    parametres(filtres)
   );
   const premiere = r.rows[0];
   return {

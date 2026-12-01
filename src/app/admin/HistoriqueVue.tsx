@@ -1,10 +1,12 @@
 import Link from "next/link";
 import {
+  contactsDiffusion,
   libelleInscription,
   LIMITE_HISTORIQUE,
+  lireFiltres,
   listerHistorique,
-  type FiltresHistorique,
 } from "@/lib/historique";
+import ExportDiffusion from "./ExportDiffusion";
 import { LIBELLES_STATUT } from "./libelles";
 
 const nombre = new Intl.NumberFormat("fr-FR");
@@ -24,13 +26,13 @@ export default async function HistoriqueVue({
   inscription?: string;
   district?: string;
 }) {
-  const filtres: FiltresHistorique = {
-    recherche: q,
-    type: type === "association" || type === "personne" ? type : undefined,
-    inscription: inscription === "adhesion" || inscription === "conference" ? inscription : undefined,
-    district,
-  };
+  const filtres = lireFiltres({ q, type, inscription }, district);
   const h = await listerHistorique(filtres);
+  const diffusion = await contactsDiffusion(filtres);
+  const parametres = new URLSearchParams();
+  if (filtres.recherche?.trim()) parametres.set("q", filtres.recherche.trim());
+  if (filtres.type) parametres.set("type", filtres.type);
+  if (filtres.inscription) parametres.set("inscription", filtres.inscription);
 
   return (
     <div className="mt-6 flex flex-col gap-4">
@@ -77,6 +79,14 @@ export default async function HistoriqueVue({
         {district && ` — district ${district}`}
         {h.total > LIMITE_HISTORIQUE && ` (${nombre.format(LIMITE_HISTORIQUE)} plus récents affichés)`}
       </p>
+
+      <ExportDiffusion
+        href={`/api/admin/historique/diffusion${parametres.size ? `?${parametres}` : ""}`}
+        numeros={diffusion.contacts.length}
+        sansNumero={diffusion.sansNumero}
+        doublons={diffusion.doublons}
+        conference={filtres.inscription === "conference"}
+      />
 
       <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white">
         <table className="w-full text-left text-sm">

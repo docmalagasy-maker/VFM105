@@ -108,7 +108,7 @@ export default async function VisiteursVue({ periode: cle, du, au }: { periode?:
       </div>
 
       {/* Chiffres clés */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="adm-kpis grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Tuile titre="Visites" aide="Arrivées sur le site (une par session de navigateur)" valeur={t.totaux.visites} avant={t.precedent.visites} />
         <Tuile titre="Pages vues" aide="Pages publiques affichées" valeur={t.totaux.pages} avant={t.precedent.pages} />
         <Tuile titre="Clics" aide="Liens et boutons cliqués" valeur={t.totaux.clics} avant={t.precedent.clics} />

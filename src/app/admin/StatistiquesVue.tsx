@@ -23,7 +23,7 @@ export default async function StatistiquesVue({
 
   return (
     <div className="mt-6 flex flex-col gap-8">
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <section className="adm-kpis grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tuile
           libelle="Associations enregistrées"
           valeur={nombre(s.totalAssociations)}

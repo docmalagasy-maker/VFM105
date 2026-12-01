@@ -2521,6 +2521,71 @@ défilement horizontal.
 
 ---
 
+## Lot W — Design Rado de l'administration et liste de diffusion SMS (1er décembre 2026)
+
+### W1 — Habillage de l'administration repris du site Rado Milijaona
+
+**Avant :** administration en gris (Tailwind « zinc »), titre et bouton de
+déconnexion en haut, onglets soulignés sur une ligne de séparation.
+
+**Après :** même design que l'administration de `D:\PROJETS\RADO\site-rado`
+(`admin.css`), aux couleurs VFM (marine, rouge, vert) :
+- en-tête blanc collant pleine largeur : pastille « VFM », titre et rôle,
+  lien « Voir le site », bouton « Se déconnecter » ;
+- onglets en pilules sur fond gris clair (onglet affiché en marine, page
+  intérieure d'une rubrique en bleu clair) ; sur téléphone, une seule
+  ligne qui défile ;
+- fond gris-bleu, polices Montserrat (titres, boutons) et Inter (texte) ;
+- cartes arrondies et ombrées, chiffres clés avec bordure supérieure de
+  couleur (Statistiques, Visiteurs, résultats de sondage) ;
+- tableaux à en-têtes en petites capitales ; boutons en pilules
+  majuscules (marine plein ou contour) ; champs arrondis ;
+- page de connexion sur dégradé bleu ciel.
+
+Toutes les pages `/admin/*` sont concernées (feuille `admin.css` chargée par
+`src/app/admin/layout.tsx`) ; les pages publiques ne changent pas.
+
+### W2 — Export en liste de diffusion SMS (Historique et Conférence)
+
+**Après :** carte **Liste de diffusion SMS** avec le bouton **Exporter en
+liste de diffusion**, dans l'onglet « Historique des dossiers » (selon les
+filtres en cours : recherche, type, inscription ; « Conférence 14 novembre
+2026 » pour la conférence) et dans l'onglet « Conférence 14 novembre ».
+Elle indique le nombre de numéros et ceux écartés (sans numéro mobile
+valide, en double).
+
+Fichier CSV (`;`, UTF-8) au format des listes de diffusion du site Rado
+Milijaona, importable tel quel (colonnes reconnues automatiquement) :
+- une ligne par numéro mobile malgache valide, chaque numéro une seule
+  fois, du plus ancien dépôt au plus récent (numéro d'ordre stable) ;
+- responsable (1er) de chaque association et chaque personne inscrite ;
+  dossiers refusés exclus ;
+- colonnes **Numéro** (`034 12 345 67`), **Nom** (« NOM Prénoms », pour
+  les variables `{prenom}`, `{prenoms}`, `{nom}`, `{nom_complet}`),
+  **Regroupement** (responsable d'association / personne inscrite),
+  District, Association, Référence ;
+- 5 000 numéros au plus (taille maximale d'une liste).
+
+Un administrateur de district n'exporte que son district.
+
+**Fichiers :** `src/app/admin/admin.css`, `src/app/admin/layout.tsx`,
+`src/app/admin/EnteteAdmin.tsx`, `src/app/admin/ExportDiffusion.tsx`,
+`src/app/admin/HistoriqueVue.tsx`, `src/app/admin/page.tsx`,
+`src/app/admin/StatistiquesVue.tsx`, `src/app/admin/VisiteursVue.tsx`,
+`src/app/admin/sondages/[id]/page.tsx`, `src/lib/historique.ts`,
+`src/app/api/admin/historique/diffusion/route.ts`.
+
+**Vérifié en local (1er décembre 2026, base PGlite) :** types et lint sans
+erreur. Export conférence : 22 numéros (24 dossiers, 1 sans numéro valide,
+1 refusé), nom « RAKOTO Jean », fichier
+`vfm-diffusion-sms-conference-2026-12-01.csv` ; historique complet :
+30 numéros (comme l'onglet SMS). Rendu de l'en-tête, des onglets, de
+l'historique, de la conférence, des statistiques, d'une fiche et de la
+connexion ; téléphone (375 px) sans défilement horizontal ; aucune erreur
+dans la console.
+
+---
+
 ## Lot S — Maintenance et sécurité
 
 ### S1 — Mise à jour de sécurité de Next.js et sharp (9 octobre 2026)

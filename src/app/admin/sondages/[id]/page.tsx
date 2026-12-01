@@ -141,7 +141,7 @@ export default async function ResultatsSondagePage({
         </div>
       </form>
 
-      <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <section className="adm-kpis mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tuile libelle={filtreActif ? "Réponses (filtrées)" : "Réponses"} valeur={nombre(synthese.total)} />
         <Tuile libelle="Hommes" valeur={nombre(homme)} detail={part(homme)} />
         <Tuile libelle="Femmes" valeur={nombre(femme)} detail={part(femme)} />

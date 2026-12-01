@@ -41,9 +41,9 @@ export const ongletsVisibles = (session: Session) =>
 
 /**
  * En-tête et menu de l'administration, identiques sur toutes les pages admin.
- * - `vue` : rubrique affichée telle quelle → son bouton est grisé et inactif ;
+ * - `vue` : rubrique affichée telle quelle → son onglet est en pilule pleine et inactif ;
  * - `section` : page intérieure d'une rubrique (fiche d'un dossier, résultats
- *   d'un sondage…) → son bouton est souligné et reste cliquable pour revenir
+ *   d'un sondage…) → son onglet est en pilule claire et reste cliquable pour revenir
  *   à la liste de la rubrique.
  */
 export default function EnteteAdmin({
@@ -63,31 +63,36 @@ export default function EnteteAdmin({
   const estSuper = session.role === "super";
   const district = session.role === "district" ? session.district : undefined;
 
+  // En-tête collant repris du site Rado Milijaona (src/app/admin/admin.css).
   return (
-    <>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-2xl font-semibold text-zinc-900">{titre ?? "Administration VFM 105"}</p>
-          <p className="text-sm text-zinc-500">
-            {estSuper
-              ? "Super-administrateur — tous les districts"
-              : `Administrateur : ${session.nom} — district ${district}`}
-          </p>
+    <header className="adm-topbar">
+      <div className="adm-topbar-row">
+        <div className="adm-brand">
+          <span className="adm-logo" aria-hidden="true">
+            VFM
+          </span>
+          <div className="min-w-0">
+            <strong>{titre ?? "Administration VFM 105"}</strong>
+            <small>
+              {estSuper
+                ? "Super-administrateur — tous les districts"
+                : `Administrateur : ${session.nom} — district ${district}`}
+            </small>
+          </div>
         </div>
-        <BoutonDeconnexion />
-      </header>
+        <div className="adm-actions">
+          <a href="/" className="adm-link" target="_blank" rel="noopener">
+            Voir le site
+          </a>
+          <BoutonDeconnexion />
+        </div>
+      </div>
 
-      <nav aria-label="Rubriques de l'administration" className="mt-4 flex flex-wrap gap-1 border-b border-zinc-200">
+      <nav aria-label="Rubriques de l'administration" className="adm-tabs">
         {ongletsVisibles(session).map((o) => {
-          const base = "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium sm:px-4";
           if (o.vue === vue) {
             return (
-              <span
-                key={o.vue}
-                aria-current="page"
-                aria-disabled="true"
-                className={`${base} cursor-default border-zinc-400 bg-zinc-100 text-zinc-400`}
-              >
+              <span key={o.vue} aria-current="page" aria-disabled="true">
                 {o.libelle}
               </span>
             );
@@ -102,21 +107,12 @@ export default function EnteteAdmin({
               ? `/admin?vue=${o.vue}&q=${encodeURIComponent(q)}`
               : `/admin?vue=${o.vue}`;
           return (
-            <Link
-              key={o.vue}
-              href={href}
-              aria-current={o.vue === section ? "location" : undefined}
-              className={`${base} ${
-                o.vue === section
-                  ? "border-zinc-900 text-zinc-900 hover:bg-zinc-50"
-                  : "border-transparent text-zinc-600 hover:text-zinc-900"
-              }`}
-            >
+            <Link key={o.vue} href={href} aria-current={o.vue === section ? "location" : undefined}>
               {o.libelle}
             </Link>
           );
         })}
       </nav>
-    </>
+    </header>
   );
 }
