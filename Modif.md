@@ -2653,6 +2653,14 @@ ensuite : alerte « 8 destinataires … n° 3 à 10 », retrait (14 / 22,
 n° 1 à 2, 11 à 22). Aucune erreur dans la console (hors limites de la base
 locale à une connexion).
 
+### Mise en ligne du lot X
+
+- [x] GO (1er décembre 2026), commit `22d158b` et push sur `master`.
+- [ ] Contrôles en ligne.
+- [ ] À faire par le super-administrateur : onglet SMS → « Importer un
+      fichier » avec la liste exportée de la conférence, puis envoyer un
+      SMS d'essai à une plage d'un seul numéro (le sien).
+
 ---
 
 ## Lot S — Maintenance et sécurité
