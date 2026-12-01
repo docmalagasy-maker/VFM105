@@ -2584,6 +2584,17 @@ l'historique, de la conférence, des statistiques, d'une fiche et de la
 connexion ; téléphone (375 px) sans défilement horizontal ; aucune erreur
 dans la console.
 
+### Mise en ligne du lot W
+
+- [x] GO (1er décembre 2026), commit `f10749f` et push sur `master`.
+- [ ] Nouvelle version pas encore servie 20 minutes après le push (ancien
+      habillage toujours affiché sur https://vfm105.com/admin/connexion ;
+      pages publiques en 200). La compilation de production passe en local.
+      À vérifier dans Coolify (*Deployments*) : déploiement absent, en
+      attente ou en échec ; au besoin **Redeploy**.
+- [ ] À faire par le super-administrateur après la mise en ligne : vérifier
+      le nouvel habillage et exporter la liste de diffusion de la conférence.
+
 ---
 
 ## Lot S — Maintenance et sécurité
