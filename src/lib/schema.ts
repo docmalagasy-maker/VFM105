@@ -160,6 +160,17 @@ export function verifierSchema(): Promise<unknown> {
        );
        CREATE INDEX IF NOT EXISTS idx_sms_envois_statut ON sms_envois (statut, id);
        CREATE INDEX IF NOT EXISTS idx_sms_envois_lot ON sms_envois (lot, bloc, id);
+       -- Onglet admin « Visiteurs » : compteurs agrégés par jour (heure de Madagascar),
+       -- sans adresse IP ni identifiant de visiteur. type : visite (arrivée sur le site),
+       -- page (page vue) ou clic ; cible : élément cliqué ('' pour les visites et pages).
+       CREATE TABLE IF NOT EXISTS frequentation (
+         jour DATE NOT NULL,
+         type TEXT NOT NULL,
+         page TEXT NOT NULL,
+         cible TEXT NOT NULL DEFAULT '',
+         total INTEGER NOT NULL DEFAULT 0,
+         PRIMARY KEY (jour, type, page, cible)
+       );
        -- Dernier sondage du téléphone passerelle (une seule ligne).
        CREATE TABLE IF NOT EXISTS sms_passerelle (
          id INTEGER PRIMARY KEY,

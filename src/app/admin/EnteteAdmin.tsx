@@ -7,12 +7,14 @@ export type Vue =
   | "fiches"
   | "personnes"
   | "stats"
+  | "visiteurs"
   | "carte"
   | "galerie"
   | "sondages"
   | "sms"
   | "telechargements"
   | "conference"
+  | "historique"
   | "admins";
 
 /** Rubriques de l'administration, dans un ordre fixe. */
@@ -21,6 +23,7 @@ export const ONGLETS: { vue: Vue; libelle: string; superSeulement?: boolean }[] 
   { vue: "fiches", libelle: "Consultation fiche par fiche" },
   { vue: "personnes", libelle: "Personnes" },
   { vue: "stats", libelle: "Statistiques" },
+  { vue: "visiteurs", libelle: "Visiteurs", superSeulement: true },
   { vue: "carte", libelle: "Carte" },
   { vue: "galerie", libelle: "Galerie photos" },
   { vue: "sondages", libelle: "Sondages" },
@@ -28,6 +31,8 @@ export const ONGLETS: { vue: Vue; libelle: string; superSeulement?: boolean }[] 
   { vue: "telechargements", libelle: "Téléchargements", superSeulement: true },
   // Archive des inscriptions à la conférence (et des demandes de programme)
   { vue: "conference", libelle: "Conférence 14 novembre" },
+  // Tous les dossiers : adhésions, conférence et futurs dépôts
+  { vue: "historique", libelle: "Historique des dossiers" },
   { vue: "admins", libelle: "Administrateurs", superSeulement: true },
 ];
 
@@ -88,7 +93,12 @@ export default function EnteteAdmin({
             );
           }
           const href =
-            (o.vue === "liste" || o.vue === "fiches" || o.vue === "personnes" || o.vue === "conference") && q
+            (o.vue === "liste" ||
+              o.vue === "fiches" ||
+              o.vue === "personnes" ||
+              o.vue === "conference" ||
+              o.vue === "historique") &&
+            q
               ? `/admin?vue=${o.vue}&q=${encodeURIComponent(q)}`
               : `/admin?vue=${o.vue}`;
           return (

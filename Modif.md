@@ -2437,6 +2437,83 @@ horizontal.
 
 ---
 
+## Lot V — Historique des dossiers et Visiteurs (1er décembre 2026)
+
+Demande : `LOCALSEND/NEXT 3/ADM.md` (modifications A et B).
+
+### V1 — Onglet « Historique des dossiers » (A)
+
+**Avant :** dossiers répartis entre « Liste des dossiers » / « Personnes »
+(adhésions) et « Conférence 14 novembre » (archive), 200 au plus par liste.
+
+**Après :** onglet **Historique des dossiers** (tous les administrateurs ;
+un administrateur de district ne voit que son district) : tous les
+dossiers d'association et de personne, adhésions et inscriptions à la
+conférence, futurs dossiers compris, du plus récent au plus ancien (2 000
+affichés au plus). Colonnes : référence (lien vers la fiche), date, type,
+inscription, nom, district, commune, téléphone, participants, statut.
+Recherche et filtres par type et par inscription ; totaux (dossiers,
+associations, personnes, participants).
+
+**Données :** lecture seule. Aucune table ni aucun dossier n'est modifié,
+déplacé ou supprimé : l'onglet lit directement `dossiers` et
+`dossiers_personnes`. Seule la suppression manuelle d'un dossier par le
+super-administrateur retire une fiche (inchangé).
+
+### V2 — Onglet « Visiteurs » (B)
+
+**Collecte (nouveau) :** le site ne mesurait pas sa fréquentation. Chaque
+page publique (pas l'administration) envoie à `/api/visites` :
+- une **visite** à l'arrivée sur le site (une fois par session de
+  navigateur) ;
+- une **page vue** à chaque page affichée ;
+- un **clic** sur chaque lien ou bouton, avec son libellé.
+
+Compteurs agrégés par jour, heure de Madagascar (table `frequentation`) :
+aucune adresse IP, aucun cookie, aucun identifiant de visiteur. Robots,
+navigateurs automatisés et appels d'autres sites ignorés ; 500 libellés de
+clic distincts par jour au plus. Pages regroupées (une seule ligne pour
+toutes les confirmations, pour tous les sondages ouverts).
+
+**Onglet Visiteurs** (super-administrateur) :
+- périodes **Aujourd'hui, Hier, 7 derniers jours, 30 derniers jours (par
+  défaut), Mois en cours, Mois précédent, Année en cours**, ou
+  **période personnalisée** (du … au …) ;
+- chiffres clés : visites, pages vues, clics, pages vues par visite, avec
+  l'écart par rapport à la période précédente de même durée ;
+- évolution par jour (par mois au-delà de 92 jours) : un histogramme par
+  mesure, valeur au survol, données consultables en tableau ;
+- par page : pages vues, part, clics, entrées sur le site ;
+- les 50 éléments les plus cliqués avec leur page.
+
+Les statistiques commencent à la mise en ligne : rien n'existe pour les
+jours précédents.
+
+**Fichiers :** `src/lib/historique.ts`, `src/lib/frequentation.ts`,
+`src/lib/schema.ts`, `src/app/admin/HistoriqueVue.tsx`,
+`src/app/admin/VisiteursVue.tsx`, `src/app/admin/EnteteAdmin.tsx`,
+`src/app/admin/page.tsx`, `src/app/api/visites/route.ts`,
+`src/components/SuiviVisites.tsx`, `src/app/layout.tsx`.
+
+**Vérifié en local (1er décembre 2026, base PGlite) :** types ; lint
+(seule l'erreur connue de `DepotWizard.tsx`). Historique : 33 dossiers
+(9 adhésions, 24 conférence) ; filtres conférence 24, adhésion 9,
+associations 6, associations de la conférence 4 ; recherche par nom et par
+téléphone. Visiteurs : visite comptée une fois par session, pages vues et
+clic « Birao » sur `/telechargement` enregistrés, appel `curl` ignoré ;
+75 jours de données de test : chiffres clés et comparaison, histogrammes
+par jour (30 jours) et par mois (année), tableaux par page et par
+élément, vue d'un seul jour. Rendu ordinateur et téléphone (375 px) sans
+défilement horizontal.
+
+### Mise en ligne du lot V
+
+- [ ] GO, commit et push sur `master`.
+- [ ] Contrôle en ligne : onglets Historique et Visiteurs, premières
+      visites comptées.
+
+---
+
 ## Lot S — Maintenance et sécurité
 
 ### S1 — Mise à jour de sécurité de Next.js et sharp (9 octobre 2026)

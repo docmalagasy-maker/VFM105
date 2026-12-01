@@ -14,6 +14,7 @@ import DemandesProgrammeVue from "./DemandesProgrammeVue";
 import EnteteAdmin, { ongletsVisibles, type Vue } from "./EnteteAdmin";
 import FichesDossiers from "./FichesDossiers";
 import GalerieAdmin from "./GalerieAdmin";
+import HistoriqueVue from "./HistoriqueVue";
 import PersonnesVue from "./PersonnesVue";
 import { libelleEmailConfirmation, LIBELLES_SMS, LIBELLES_STATUT } from "./libelles";
 import SmsAdmin from "./SmsAdmin";
@@ -21,12 +22,22 @@ import SondagesVue from "./SondagesVue";
 import StatistiquesVue from "./StatistiquesVue";
 import SuiviInscriptions from "./SuiviInscriptions";
 import TelechargementsAdmin from "./TelechargementsAdmin";
+import VisiteursVue from "./VisiteursVue";
 import { listerDocuments } from "@/lib/documents";
 
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; vue?: string; ref?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    vue?: string;
+    ref?: string;
+    type?: string;
+    inscription?: string;
+    periode?: string;
+    du?: string;
+    au?: string;
+  }>;
 }) {
   const session = await obtenirSession();
   if (!session) redirect("/admin/connexion");
@@ -34,7 +45,7 @@ export default async function AdminPage({
   // Administrateur de district : toutes les données sont limitées à son district
   const district = districtAutorise(session);
 
-  const { q, vue: vueDemandee, ref } = await searchParams;
+  const { q, vue: vueDemandee, ref, type, inscription, periode, du, au } = await searchParams;
   const onglets = ongletsVisibles(session);
   const vue: Vue = onglets.find((o) => o.vue === vueDemandee)?.vue ?? "liste";
   const avecRecherche = vue === "liste" || vue === "fiches" || vue === "personnes" || vue === "conference";
@@ -81,6 +92,10 @@ export default async function AdminPage({
       )}
       {vue === "personnes" && <PersonnesVue q={q} district={district} estSuper={estSuper} />}
       {vue === "stats" && <StatistiquesVue district={district} />}
+      {vue === "visiteurs" && estSuper && <VisiteursVue periode={periode} du={du} au={au} />}
+      {vue === "historique" && (
+        <HistoriqueVue q={q} type={type} inscription={inscription} district={district} />
+      )}
       {vue === "carte" && <CarteAdmin districtImpose={district} />}
       {vue === "galerie" && (
         <GalerieAdmin photos={await listerPhotos()} auteur={estSuper ? "super" : session.id} />
