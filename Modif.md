@@ -2969,12 +2969,23 @@ réponse en auto-hébergement…). Le prochain déploiement Coolify aurait
 ### Mise en ligne du lot AB (et de S3)
 
 - [x] GO du responsable (8 décembre 2026).
-- [ ] DNS LWS, zone `vfm105.com` : `A  cms  31.207.34.137` (par Claude dans
-      le navigateur, sous les yeux du responsable).
-- [ ] Coolify, application VFM → *Domains* : ajouter `https://cms.vfm105.com`.
-- [ ] Coolify → *Environment Variables* : `CMS_SECRET` (64 caractères
-      aléatoires, générée sans affichage, voir `serveur.md` §5).
-- [ ] Commit et push sur `master`, puis contrôles en ligne.
+- [x] DNS LWS, zone `vfm105.com` : `A  cms  31.207.34.137`, TTL 1 h (par
+      Claude dans Chrome, sous les yeux du responsable).
+- [x] Coolify, application VFM → *Domains* : `https://cms.vfm105.com` ajouté
+      (port 3000) ; `https://www.cms.vfm105.com`, ajouté d'office, retiré.
+- [x] Coolify → *Environment Variables* : `CMS_SECRET` saisie par le
+      responsable (64 caractères hexadécimaux, générateur sécurisé Windows).
+- [x] Commit `777453e` poussé, puis **Redeploy** pour le domaine et la clé.
+- [x] Contrôles en ligne (8 décembre 2026) :
+      - `https://cms.vfm105.com/cms/connexion` → 200, certificat Let's Encrypt
+        `CN=cms.vfm105.com` valable jusqu'au 8 mars 2027 ;
+      - en-têtes `X-Frame-Options: DENY`, `X-Robots-Tag: noindex, nofollow`,
+        `Cache-Control: no-store` ;
+      - `cms.vfm105.com/` et `/inscription` → 307 vers `/cms` ;
+      - `vfm105.com/cms` → 404, `vfm105.com/` → 200 ;
+      - `/api/cms/medias` sans session → 401 depuis une adresse malgache
+        (102.17.x, adresse réelle bien lue derrière Traefik), même avec un
+        `X-Forwarded-For: 8.8.8.8` inventé.
 - [ ] Première connexion du super-administrateur depuis Madagascar :
       code e-mail, puis configuration de l'application d'authentification.
 

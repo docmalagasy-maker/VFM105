@@ -53,6 +53,12 @@ Au 28 octobre 2026, il pointait encore sur la page de parking LWS
 |---|---|---|---|
 | A | `@` (racine) | `31.207.34.137` | Site VFM 105 → https://vfm105.com |
 | CNAME | `www` | `vfm105.com.` | Déjà présent, à conserver → https://www.vfm105.com |
+| A | `cms` | `31.207.34.137` | CMS (lot AB, 8 décembre 2026, TTL 1 h) → https://cms.vfm105.com |
+
+CMS : même application VFM dans Coolify, *Domains* → `https://cms.vfm105.com`
+(port 3000). Coolify ajoute de lui-même `https://www.cms.vfm105.com` : retiré
+(pas d'enregistrement DNS, case « supprimer le DNS » décochée). Variable
+`CMS_SECRET` saisie par le responsable dans *Environment Variables*.
 
 Dans Coolify, application VFM → *Domains* → **Add Domain** → `https` +
 `vfm105.com` → *Save* : Coolify ajoute de lui-même `https://www.vfm105.com`
