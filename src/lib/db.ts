@@ -14,6 +14,8 @@ export function getPool(): Pool {
     pool = new Pool({
       connectionString: process.env.DATABASE_URL,
       ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : false,
+      // Base locale PGlite (essais, CMS local) : une seule connexion à la fois.
+      max: Number(process.env.DATABASE_POOL_MAX) || undefined,
     });
   }
   return pool;

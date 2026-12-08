@@ -70,6 +70,8 @@ comportement avant/après, fichiers touchés, vérifications, mise en ligne.
 | T | 16 novembre 2026 | T3 — Inscriptions à la conférence archivées dans l'admin | Mis en ligne (16 novembre 2026) |
 | T | 16 novembre 2026 | T4 — Onglet « Téléchargement » (PDF, PPT, PPTX publiés depuis l'admin) | Mis en ligne (16 novembre 2026) |
 | T | 16 novembre 2026 | T5 — « Radio VFM » renommé « Podcast VFM » | Mis en ligne (16 novembre 2026) |
+| AB | 8 décembre 2026 | AB1 — CMS, lot 1 : socle et sécurité (cms.vfm105.com) | En attente du GO |
+| S | 8 décembre 2026 | S3 — Mise à jour de sécurité (Next.js 16.4.6) | En attente du GO |
 | S | 9 octobre 2026 | S1 — Mise à jour de sécurité (Next.js 16.3.8, sharp 0.35.5) | Mis en ligne (15 octobre 2026) |
 | S | 28 octobre 2026 | S2 — Mise à jour de sécurité (Next.js 16.4.2, zod 4.6.7, nodemailer 10.1.4) | Mis en ligne (28 octobre 2026) |
 
@@ -2863,6 +2865,118 @@ contient que les SMS envoyés depuis la 1.3.
 `activity_parametres.xml`, `menu_principal.xml`, `colors.xml`,
 `themes.xml`, `strings.xml`, icônes et logo. APK local :
 `android-sms-gateway/VFM-Passerelle-SMS-1.3.apk` (installé).
+
+---
+
+## Lot AB — CMS, lot 1 : socle et sécurité (8 décembre 2026)
+
+Demande : créer un CMS en ligne et en local (cahier des charges
+[`MARKDOWN/cms.md`](MARKDOWN/cms.md), validé le 8 décembre 2026). Ce lot
+pose le socle ; l'édition des contenus vient au lot 2.
+
+### AB1 — Socle du CMS
+
+**Avant :** aucun CMS ; contenus du site écrits dans le code.
+
+**Après :**
+- **Adresse réservée** `https://cms.vfm105.com` (variable `CMS_HOTE`) :
+  elle ne sert que `/cms` (tout le reste y renvoie) ; `/cms` et `/api/cms`
+  répondent 404 sur `vfm105.com` et `vfm.0550.site`. En-têtes : pas
+  d'affichage dans un cadre, pas de cache, pas d'indexation.
+- **Restriction IP** : 36 plages enregistrées à Madagascar (registre
+  AFRINIC, relevé RIPEstat du 8 décembre 2026 : Telma, Orange, Airtel,
+  Gulfsat, iRENALA, NIC-MG, points d'échange), plus les plages ajoutées
+  dans **Sécurité** ; secours `CMS_IP_LIBRE=true`. Adresse lue en fin de
+  `X-Forwarded-For` (celle ajoutée par Traefik) : une adresse inventée par
+  le visiteur est ignorée. Adresse refusée : page « Accès refusé ».
+- **Connexion en deux étapes** (super-administrateur seul) :
+  1. identifiant et mot de passe (`ADMIN_USER` / `ADMIN_PASSWORD`) ;
+  2. code de l'**application d'authentification** (TOTP, Google
+     Authenticator, Aegis…) ou **code par e-mail** de secours (6 chiffres,
+     10 minutes, envoyé à `SUPER_ADMIN_EMAIL`).
+  Première connexion : code e-mail exigé, puis QR code à scanner et
+  premier code à saisir. Un code TOTP ne sert qu'une fois.
+- **Blocage** : 5 échecs (mot de passe ou code) depuis une adresse =
+  15 minutes de blocage, enregistré en base (résiste aux redémarrages).
+- **Sessions** : jeton aléatoire (seule son empreinte est en base), cookie
+  réservé à `cms.vfm105.com` (`HttpOnly`, `Secure`, `SameSite=Strict`),
+  fermeture après **30 minutes sans activité**, 12 heures au plus. Actions
+  refusées si elles ne viennent pas d'une page du CMS (contrôle de
+  l'origine).
+- **Rubriques** : **Tableau de bord** (indicateurs, sécurité, publications
+  programmées, dernières actions) ; **Fichiers** (photos JPEG/PNG/WebP,
+  PDF, PPT, PPTX, MP3, 40 Mo, contenu contrôlé, adresse publique
+  `/medias/<n°>/<nom>`) ; **Journal** (connexions, échecs, blocages,
+  adresses refusées, modifications, filtre par action) ; **Sécurité**
+  (application d'authentification, « Changer de téléphone », sessions
+  ouvertes et fermeture à distance, plages IP).
+- **Versions** (utilisées par l'édition au lot 2) : chaque contenu a une
+  version en attente (aperçu), une version en ligne et ses anciennes
+  versions ; publication immédiate ou **programmée** (publiée
+  automatiquement à l'heure dite, à la première consultation qui suit) ;
+  **restauration** d'une ancienne version (qui repasse par la publication).
+- Le CMS n'est pas compté dans les statistiques « Visiteurs ».
+
+**Base :** tables `cms_reglages` (secret TOTP chiffré AES-256-GCM),
+`cms_sessions`, `cms_etapes`, `cms_echecs`, `cms_plages_ip`,
+`cms_journal`, `cms_contenus`, `cms_versions`, `cms_medias`, créées au
+démarrage ; aucune table existante modifiée. Fichiers dans le volume
+persistant (`/app/data/uploads/cms/`).
+
+**Variables (Coolify) :** `CMS_SECRET` conseillée (clé de chiffrement ;
+la changer oblige à reconfigurer l'application d'authentification),
+`CMS_HOTE` (par défaut `cms.vfm105.com`), `CMS_IP_LIBRE` (secours).
+`DATABASE_POOL_MAX` (nouveau, facultatif) : 1 pour une base locale PGlite.
+
+**Fichiers :** `src/lib/cms/` (`config.ts`, `ip.ts`, `plages-defaut.ts`,
+`schema.ts`, `chiffrement.ts`, `totp.ts`, `securite.ts`, `acces.ts`,
+`journal.ts`, `versions.ts`, `medias.ts`), `src/app/cms/**`,
+`src/app/api/cms/**`, `src/app/medias/[id]/[nom]/route.ts`,
+`src/proxy.ts`, `src/lib/db.ts`, `src/components/SuiviVisites.tsx`,
+`.env.example`.
+
+**Vérifié en local (8 décembre 2026, base PGlite, hôte `cms.localhost`) :**
+types, lint (seule l'erreur connue de `DepotWizard.tsx`), build de
+production. `/cms` en 404 sur l'adresse publique, `/` et `/admin` de
+l'hôte CMS renvoyés vers `/cms`, action sans origine refusée (403).
+Première connexion : mot de passe faux refusé ; code e-mail faux refusé,
+bon code → QR code ; code TOTP décalé refusé, bon code → session ouverte
+(cookie illisible par la page). Restriction IP : 8.8.8.8 et 2001:db8::1
+refusés (403, journalisés), 102.17.x et 2c0f:f9f0::1 acceptés, plage
+ajoutée acceptée, adresse falsifiée placée avant celle du proxy ignorée.
+Fichiers : PNG accepté et servi, faux PDF et `.exe` refusés. Versions :
+enregistrement, remplacement de l'attente, publication, programmation à
++45 s publiée automatiquement, restauration ; clé invalide refusée.
+Plages : doublon (409), plage trop large et texte invalide (400).
+Déconnexion (API en 401 ensuite) ; 5 mots de passe faux → blocage, y
+compris pour le bon mot de passe. Rendu ordinateur et téléphone (375 px)
+sans défilement horizontal. Pages publiques inchangées (200).
+
+### S3 — Mise à jour de sécurité de Next.js (8 décembre 2026)
+
+**Constat :** `npm run build` refusait de construire le site (« Your
+version of Next.js is affected by a known security vulnerability ») :
+Next.js 16.4.2 est touché par 7 failles modérées (fuites de cache,
+contournement du filtre SVG de l'optimiseur d'images, injection de
+réponse en auto-hébergement…). Le prochain déploiement Coolify aurait
+échoué de la même façon.
+
+**Après :** Next.js et `eslint-config-next` **16.4.6** (même série) ;
+`npm audit --omit=dev` : 0 vulnérabilité ; build réussi.
+
+**Fichiers :** `package.json`, `package-lock.json`.
+
+### Mise en ligne du lot AB (et de S3)
+
+- [x] GO du responsable (8 décembre 2026).
+- [ ] DNS LWS, zone `vfm105.com` : `A  cms  31.207.34.137` (par Claude dans
+      le navigateur, sous les yeux du responsable).
+- [ ] Coolify, application VFM → *Domains* : ajouter `https://cms.vfm105.com`.
+- [ ] Coolify → *Environment Variables* : `CMS_SECRET` (64 caractères
+      aléatoires, générée sans affichage, voir `serveur.md` §5).
+- [ ] Commit et push sur `master`, puis contrôles en ligne.
+- [ ] Première connexion du super-administrateur depuis Madagascar :
+      code e-mail, puis configuration de l'application d'authentification.
 
 ---
 

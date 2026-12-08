@@ -19,7 +19,8 @@ function envoyer(corps: { type: "visite" | "page" | "clic"; page: string; cible?
   } catch {}
 }
 
-const suivi = (chemin: string) => !chemin.startsWith("/admin") && !chemin.startsWith("/api");
+const suivi = (chemin: string) =>
+  !chemin.startsWith("/admin") && !chemin.startsWith("/api") && !chemin.startsWith("/cms");
 
 /** Libellé lisible de l'élément cliqué : attribut data-suivi, aria-label, texte, titre ou adresse. */
 function libelle(element: HTMLElement): string {
